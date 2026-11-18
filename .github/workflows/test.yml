@@ -156,7 +156,8 @@ jobs:
           bundler-cache: true
           cache-version: gems-${{ hashFiles('Gemfile', 'gemfiles/*.gemfile') }}
         env:
-          MAKEFLAGS: make --jobs 4
+          # Flags only: make reads a leading word of its own name as bundled switches.
+          MAKEFLAGS: -j4
           BUNDLE_WITHOUT: development
       - name: Set up Node
         uses: actions/setup-node@v4
