@@ -1,5 +1,8 @@
 version: 2
 
+# Security updates only: open-pull-requests-limit 0 turns version updates off,
+# and security updates are not counted against it.
+#
 # The editors RailsAdmin loads from a CDN at runtime are pinned in package.json
 # precisely so that the npm entry below covers them: Dependabot reads manifests,
 # and a version written into a field type would be invisible to it.
@@ -8,17 +11,10 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     # package.json is the published package's, so a new major is added to the
     # range instead of replacing the one applications may still be on.
     versioning-strategy: widen
-    ignore:
-      # CodeMirror 6 is a different library - no fromTextArea, ESM only - so the
-      # :code_mirror field cannot follow it, and the 5.x line is where it stays.
-      - dependency-name: codemirror
-        update-types: ["version-update:semver-major"]
-      # jquery-ui 1.13, still in our range, requires jquery below 4.
-      - dependency-name: jquery
-        update-types: ["version-update:semver-major"]
 
   # gemfiles/*.gemfile are generated from this Gemfile, so a pull request here
   # needs `bundle exec appraisal generate` run on it - which the Appraisal
@@ -27,16 +23,10 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    ignore:
-      # The Gemfile pins json below 3 over the quirks_mode removal in 3.0.
-      # update-types leaves security updates coming through.
-      - dependency-name: json
-        update-types: ["version-update:semver-major"]
-      # Appraisals picks carrierwave 3 and 4 for the Rails versions taking them.
-      - dependency-name: carrierwave
-        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 0
 
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
