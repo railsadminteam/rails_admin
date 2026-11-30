@@ -25,8 +25,8 @@ module RailsAdmin
             "https://unpkg.com/trix@#{version}/dist/#{file}"
           end
 
-          register_instance_option :warn_dynamic_load do
-            true
+          register_deprecated_instance_option :warn_dynamic_load do
+            RailsAdmin.deprecator.warn('The warn_dynamic_load configuration option is deprecated, as RailsAdmin no longer warns about loading ActionText dynamically.')
           end
 
           register_instance_option :partial do

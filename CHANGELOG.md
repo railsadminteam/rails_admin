@@ -28,6 +28,7 @@
 - The `:ck_editor` field type, because CKEditor 4 is end-of-life and the releases which fix its known vulnerabilities are commercially licensed ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
 - The `:froala` field type, because Froala is licensed per application and CVE-2024-51434 has no fixed release ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
 - The `:wysihtml5` field type, because bootstrap3-wysihtml5 has had no release since 2014 ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- The `warn_dynamic_load` option of the ActionText field, because the warning it silenced is gone
 
 ### Removed
 

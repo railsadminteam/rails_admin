@@ -39,5 +39,17 @@ if defined?(ActionText)
         end
       end
     end
+
+    describe '#warn_dynamic_load' do
+      it 'is deprecated' do
+        expect(RailsAdmin.deprecator).to receive(:warn).with(/warn_dynamic_load configuration option is deprecated/)
+        RailsAdmin.config FieldTest do
+          field :action_text_field do
+            warn_dynamic_load false
+          end
+        end
+        RailsAdmin.config('FieldTest').fields.detect { |f| f.name == :action_text_field }
+      end
+    end
   end
 end

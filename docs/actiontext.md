@@ -14,15 +14,7 @@ class Message < ApplicationRecord
 end
 ```
 
-At this point RailsAdmin will use the CDN-delivered ActionText assets and it lacks some features like uploading attachments. You'll see a warning like `ActionText assets should be loaded statically...` in your browser console as well. To eliminate the warning and get the full features, please proceed to the next section.
-
-Alternatively, if you don't need the full features you can choose to suppress the warning by:
-
-```ruby
-field :action_text_field do
-  warn_dynamic_load false
-end
-```
+RailsAdmin picks the field up as a rich text editor from there. How Trix itself reaches the page depends on `config.asset_source`, as below.
 
 ## Setting up the frontend
 
