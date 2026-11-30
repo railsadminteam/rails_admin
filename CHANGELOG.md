@@ -2,59 +2,58 @@
 
 ## [Unreleased](https://github.com/railsadminteam/rails_admin/tree/HEAD)
 
-[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.beta2...HEAD)
+[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.rc...HEAD)
+
+## [4.0.0.rc](https://github.com/railsadminteam/rails_admin/tree/v4.0.0.rc) - 2026-11-30
+
+[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.beta2...v4.0.0.rc)
 
 ### Added
 
-- Adapters answer `Repository#intersect` and `#scoped_by`, which narrow a scope by another scope and by one of the model's named scopes, so that RailsAdmin no longer merges and chains scopes itself; an adapter which does not inherit from `RailsAdmin::Adapters::Repository` has to answer them too
+- Support PostgreSQL `timestamptz` columns ([e9e13eb](https://github.com/railsadminteam/rails_admin/commit/e9e13ebff47ddea57b38bd9663a0021e80dd2bf7), [#3615](https://github.com/railsadminteam/rails_admin/issues/3615))
 
 ### Changed
 
-- [BREAKING CHANGE] The editors RailsAdmin loads from a CDN are served from unpkg rather than cdnjs, which stopped publishing Trix after 1.3.1; an application whose Content-Security-Policy names `cdnjs.cloudflare.com` has to allow `unpkg.com` instead ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- [BREAKING CHANGE] The `:ck_editor` and `:froala` fields name no editor to load any more, because every release RailsAdmin could pick is either affected by an unfixed advisory or licensed so that it cannot be chosen on the application's behalf; set `base_location` or `location` for CKEditor, and `js_location` with `css_location` for Froala, and until then the field stays a plain textarea ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- [BREAKING CHANGE] The `:simple_mde` field type is renamed `:easy_mde` and loads EasyMDE, the maintained fork of SimpleMDE; `:simple_mde` goes on resolving to it, deprecated, but an application which overrode the `_form_simple_mde` partial has to rename it to `_form_easy_mde`, and one which pinned `version` or `js_location` to a SimpleMDE build has to drop that pin ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The npm package accepts jQuery UI 1.14 as well as 1.13 ([#3777](https://github.com/railsadminteam/rails_admin/pull/3777))
-- The npm package accepts `@rails/actiontext` and `@rails/activestorage` 8.x as well as 7.x, to match the Rails version of the application ([#3773](https://github.com/railsadminteam/rails_admin/pull/3773))
-- The records a field offers for an association are no longer narrowed by the scopes of the associated model's own list; `associated_collection_scope` is what narrows them
-- Nested forms no longer need the `nested_form` gem, archived since 2021. How you configure them does not change — `nested_form false`, the `nested` section and `inline_add` all behave as before — and an application that has not customized the nested form markup has nothing to do ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- [BREAKING CHANGE] The add and remove controls of a nested form are now `<button type="button">` instead of `<a href="javascript:void(0)">`. A stylesheet or script matching `a.add_nested_fields` or `a.remove_nested_fields` needs the `a` dropped; the class names themselves are unchanged, as are `.fields`, `.tab-pane`, `.object-infos`, `data-nestedmany` and `data-nestedone`. In exchange, RailsAdmin's forms no longer need a `javascript:` URL allowed in your Content Security Policy ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- [BREAKING CHANGE] A custom `_form_nested_many` or `_form_nested_one` partial needs one line changed: `form.fields_for field.name` becomes `form.nested_fields_for field`, which also renders the template that new rows are cloned from. `link_to_add` and `link_to_remove` are unchanged, and the condition around the remove button can be dropped — it decides for itself now ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- [BREAKING CHANGE] Code that hooked the nested form JavaScript needs updating: `window.nestedFormEvents` and the jQuery `nested:fieldAdded` / `nested:fieldRemoved` events are replaced by `rails_admin.nested_field_added` and `rails_admin.nested_field_removed`, `CustomEvent`s dispatched on the row and carrying `{field, association}` and `{field, group, destroyed}` ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
+- [BREAKING CHANGE] Leave `:ck_editor` and `:froala` fields a plain textarea until the application chooses an editor build to load, as [Rich text editors](docs/upgrading-to-4.md#rich-text-editors) describes ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- [BREAKING CHANGE] Load rich text editors from unpkg instead of cdnjs; a Content-Security-Policy allowing `cdnjs.cloudflare.com` for them has to allow `unpkg.com` instead ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- [BREAKING CHANGE] Replace the `nested_form` gem, archived since 2021, with RailsAdmin's own nested form implementation; the configuration is unchanged, but customized nested form partials, styles or JavaScript need updating as [Upgrading to 4.0](docs/upgrading-to-4.md#nested-forms-no-longer-use-nested_form) describes ([#3756](https://github.com/railsadminteam/rails_admin/pull/3756), [#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
+- Load EasyMDE, the maintained fork of SimpleMDE, for markdown fields, renaming the field type `:simple_mde` to `:easy_mde` ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- Accept jQuery UI 1.14 in the npm package ([#3777](https://github.com/railsadminteam/rails_admin/pull/3777))
+- Accept `@rails/actiontext` and `@rails/activestorage` 8.x in the npm package ([e6643bf](https://github.com/railsadminteam/rails_admin/commit/e6643bf5b1348478b4b0c8ddb3b6cf193a46f6f7), [#3773](https://github.com/railsadminteam/rails_admin/pull/3773))
+- Stop narrowing the records an association's remote select offers by the associated model's first list scope; use `associated_collection_scope` to narrow them ([20f8f29](https://github.com/railsadminteam/rails_admin/commit/20f8f29ad72eab6bb5e6c99cf553ec0203d16cb7))
 
 ### Deprecated
 
-- The `:simple_mde` field type, in favour of `:easy_mde`, which it now resolves to ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The `:code_mirror` field type, because CodeMirror 5 is no longer maintained and CodeMirror 6 is not a drop-in replacement ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The `:ck_editor` field type, because CKEditor 4 is end-of-life and the releases which fix its known vulnerabilities are commercially licensed ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The `:froala` field type, because Froala is licensed per application and CVE-2024-51434 has no fixed release ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The `:wysihtml5` field type, because bootstrap3-wysihtml5 has had no release since 2014 ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The `warn_dynamic_load` option of the ActionText field, because the warning it silenced is gone
-
-### Removed
-
-- The `nested_form` runtime dependency ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- [BREAKING CHANGE] The page-global `#<association>_fields_blueprint` elements, the `data-blueprint` and `data-blueprint-id` attributes, and `after_nested_form_callbacks`. A nested association now carries an inert `<template>` inside its own control group instead ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- The `remove_nested_one_fields` class, along with the click handler and styles that were still waiting for it; nothing has generated it since the has_one remove button was reworked ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
+- `:simple_mde` field type, in favour of `:easy_mde` ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- `:code_mirror` field type, as CodeMirror 5 is unmaintained and CodeMirror 6 is no drop-in replacement ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- `:ck_editor` field type, as CKEditor 4 is end-of-life and its fixed releases are commercially licensed ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- `:froala` field type, as Froala is licensed per application and CVE-2024-51434 has no fixed release ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- `:wysihtml5` field type, as bootstrap3-wysihtml5 has had no release since 2014 ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- `warn_dynamic_load` of the ActionText field, as the warning it silenced is gone ([1c21914](https://github.com/railsadminteam/rails_admin/commit/1c219141b843c35a0f261b24ca76da2020dde93c))
 
 ### Fixed
 
-- Fix the list breaking under a selected scope which rebuilds the query, `unscoped` among them: the records are narrowed by it before they are counted and paginated ([#2250](https://github.com/railsadminteam/rails_admin/issues/2250))
-- Fix a bulk action leaving out the records the selected scope brings in, which let a row be checked in the list and then not acted on
-- Adding a row to a nested form shown in a modal no longer builds it from the form behind the modal. The row's inputs were named for the wrong model, so whatever was typed into it was dropped on save ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- A row you have just added can still be removed after the form comes back from a failed save, on an association configured with `allow_destroy: false` ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- A nested form for an association that can reach itself — Mongoid's `recursively_embeds_many` / `recursively_embeds_one`, or a self-referential `has_many` with `accepts_nested_attributes_for` — now renders. It used to hang the request and exhaust memory. Such an association can be nested `RailsAdmin::FormBuilder::MAX_NESTED_FORM_RECURSION` levels deep in one form, and no "Add" button is offered past that; a chain of distinct models stays unlimited ([#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
-- Fix a form rendered again after a failed save raising `Cannot get a signed_id for a new record` where an ActiveStorage field had taken a file, for `has_many_attached` as well as `has_one_attached` ([#3732](https://github.com/railsadminteam/rails_admin/pull/3732))
-- A field whose type is overridden keeps the place it was declared in, rather than going after every field declared before it, and `configure` with a type no longer drops it from the fields the model included ([#1649](https://github.com/railsadminteam/rails_admin/issues/1649), [#3763](https://github.com/railsadminteam/rails_admin/pull/3763))
-- Searching or resetting the filters in the list keeps the selected scope and sort, rather than going back to the first scope tab, and searching the history keeps its sort ([#3764](https://github.com/railsadminteam/rails_admin/pull/3764), [#3665](https://github.com/railsadminteam/rails_admin/issues/3665))
-- Sorting the history starts from its first page, as sorting the list does, and the list's export link, scope tabs and sort links leave out the page under the name Kaminari is configured to read it by
+- Fix sorting the history keeping the current page, and the list's export link, scope tabs and sort links keeping it when Kaminari's `param_name` is renamed ([f4992c2](https://github.com/railsadminteam/rails_admin/commit/f4992c211539774df8736c48d455ef515090f98e))
+- Fix searching or resetting the list's filters losing the selected scope and sort, and searching the history losing its sort ([#3764](https://github.com/railsadminteam/rails_admin/pull/3764), [fbf5ed5](https://github.com/railsadminteam/rails_admin/commit/fbf5ed5003e4b172ff700748ef8b7bf10bdc9321), [#3665](https://github.com/railsadminteam/rails_admin/issues/3665))
+- Fix a field whose type is overridden moving after the fields declared before it, and `configure` with a type dropping it from the section ([#3763](https://github.com/railsadminteam/rails_admin/pull/3763), [3ccf3a3](https://github.com/railsadminteam/rails_admin/commit/3ccf3a3fa079bcc49c8f08d2544b6d7bc8f599f1), [#1649](https://github.com/railsadminteam/rails_admin/issues/1649))
+- Fix a form with an ActiveStorage field raising an error when shown again after a failed save ([#3732](https://github.com/railsadminteam/rails_admin/pull/3732), [fae32ed](https://github.com/railsadminteam/rails_admin/commit/fae32edea050cb49928821eb3c83852cfde57f02))
+- Fix rows added to a nested form inside a modal not being saved ([#3756](https://github.com/railsadminteam/rails_admin/pull/3756), [#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
+- Fix a row added to a nested form becoming unremovable after a failed save under `allow_destroy: false` ([#3756](https://github.com/railsadminteam/rails_admin/pull/3756), [#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
+- Fix the nested form of a self-referencing association hanging the request ([#3756](https://github.com/railsadminteam/rails_admin/pull/3756), [#3723](https://github.com/railsadminteam/rails_admin/issues/3723))
+- Fix the list breaking under a selected scope which rebuilds the query, such as `unscoped` ([20f8f29](https://github.com/railsadminteam/rails_admin/commit/20f8f29ad72eab6bb5e6c99cf553ec0203d16cb7), [#2250](https://github.com/railsadminteam/rails_admin/issues/2250))
+- Fix bulk actions leaving out the records the selected scope brings in ([20f8f29](https://github.com/railsadminteam/rails_admin/commit/20f8f29ad72eab6bb5e6c99cf553ec0203d16cb7))
+- Fix declaring a field again wiping its `visible` block, or raising `NameError` for a name like `admin?` ([51d7321](https://github.com/railsadminteam/rails_admin/commit/51d7321afa982caf0bf8804e43d110c387df2886))
+- Fix the filter for a field named like `admin?` not being added ([e67edd0](https://github.com/railsadminteam/rails_admin/commit/e67edd00fae4b9aae6ef1a1181cf8370cc1839e3), [#3360](https://github.com/railsadminteam/rails_admin/issues/3360))
+- Fix searching with a term too large for an integer column raising a database error ([11cd3e5](https://github.com/railsadminteam/rails_admin/commit/11cd3e53fce12c4ac2aec3ee32739d35963934f0), [#2902](https://github.com/railsadminteam/rails_admin/issues/2902), [#2723](https://github.com/railsadminteam/rails_admin/issues/2723), [#3403](https://github.com/railsadminteam/rails_admin/issues/3403))
+- Fix a native PostgreSQL enum column without a Rails `enum` declaration crashing the list ([2d9f951](https://github.com/railsadminteam/rails_admin/commit/2d9f951f94bd0cd19ee19b9499c3677f0a0f8804), [#3713](https://github.com/railsadminteam/rails_admin/issues/3713))
+- Fix CSV export with a blank encoding not applying the guessed encoding ([cbed4c4](https://github.com/railsadminteam/rails_admin/commit/cbed4c4245f7b10187450f92e844ae01971e2abf), [#3681](https://github.com/railsadminteam/rails_admin/issues/3681))
+- Fix `bindings[:view]` and `bindings[:controller]` being nil in the list's `scopes` block ([8748af0](https://github.com/railsadminteam/rails_admin/commit/8748af053298e70845e381f03ada6f9d9f42acbf), [#3132](https://github.com/railsadminteam/rails_admin/issues/3132))
+- Fix a serialized field unable to read back the YAML it wrote for a hash-wrapping class or a Symbol ([3e26f68](https://github.com/railsadminteam/rails_admin/commit/3e26f685f22e673b55f0063815581d2443408ecc), [#3622](https://github.com/railsadminteam/rails_admin/issues/3622))
+- Fix sorting the history having no effect under `has_paper_trail`'s default order ([8b7f686](https://github.com/railsadminteam/rails_admin/commit/8b7f686bb8d1f596ca2cdba9a172036e55a8a613), [#2852](https://github.com/railsadminteam/rails_admin/issues/2852))
 
 ### Security
 
-- The ActionText field no longer defaults to Trix 1.3.1, which CVE-2024-34341 and CVE-2024-53847 affect ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The CodeMirror field no longer defaults to CodeMirror 5.46.0, which CVE-2020-7760 affects ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The markdown field no longer loads SimpleMDE 1.11.2, which CVE-2018-19057 affects and which has no fixed release at all; it loads EasyMDE instead ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The CKEditor field no longer loads CKEditor 4.11.4, which several high-severity advisories affect, and the Froala field no longer Froala 2.9.5, which four affect; neither names a build to load any more ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
-- The versions these editors are served at are pinned in `package.json`, so that Dependabot tracks them and an advisory against one of them reaches RailsAdmin like any other ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
+- Stop loading rich text editor versions with known vulnerabilities: Trix 1.3.1, CodeMirror 5.46.0, SimpleMDE 1.11.2, CKEditor 4.11.4 and Froala 2.9.5 ([#3762](https://github.com/railsadminteam/rails_admin/pull/3762))
 
 ## [4.0.0.beta2](https://github.com/railsadminteam/rails_admin/tree/v4.0.0.beta2) - 2026-10-05
 
