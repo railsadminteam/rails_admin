@@ -22,7 +22,7 @@ group :test do
   gem 'database_cleaner-active_record', '>= 2.0', require: false
   gem 'dragonfly', '~> 1.0'
   gem 'factory_bot', '>= 4.2', '!= 6.4.5'
-  gem 'ferrum', ['!= 0.19.0', '!= 0.19.1'] # deadlock on JRuby: rubycdp/ferrum#676
+  gem 'ferrum', ['!= 0.19.0', '!= 0.19.1', '< 1.0.0'] # deadlock on JRuby: rubycdp/ferrum#676
   gem 'generator_spec', '>= 0.8'
   gem 'json', '< 3' # Workaround for json 3.0 quirks_mode removal
   gem 'kt-paperclip'
