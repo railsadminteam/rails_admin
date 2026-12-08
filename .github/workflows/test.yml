@@ -14,16 +14,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Rails 8.1 requires Ruby 3.2 or newer.
         ruby:
           - "3.2"
           - "3.3"
           - "3.4"
+          - "4.0"
         gemfile: [gemfiles/rails_8.1.gemfile]
         orm: [active_record]
         adapter: [sqlite3]
         asset: [propshaft]
         include:
-          - ruby: 2.7
+          # Cover each older Rails series at its minimum Ruby version.
+          - ruby: "2.7"
             gemfile: gemfiles/rails_7.0.gemfile
             orm: active_record
             adapter: sqlite3
@@ -33,8 +36,18 @@ jobs:
             orm: active_record
             adapter: sqlite3
             asset: sprockets
+          - ruby: "2.7"
+            gemfile: gemfiles/rails_7.1.gemfile
+            orm: active_record
+            adapter: sqlite3
+            asset: sprockets
           - ruby: "3.1"
             gemfile: gemfiles/rails_7.1.gemfile
+            orm: active_record
+            adapter: sqlite3
+            asset: sprockets
+          - ruby: "3.1"
+            gemfile: gemfiles/rails_7.2.gemfile
             orm: active_record
             adapter: sqlite3
             asset: sprockets
@@ -43,7 +56,17 @@ jobs:
             orm: active_record
             adapter: sqlite3
             asset: sprockets
+          - ruby: "3.2"
+            gemfile: gemfiles/rails_8.0.gemfile
+            orm: active_record
+            adapter: sqlite3
+            asset: sprockets
           - ruby: "3.3"
+            gemfile: gemfiles/rails_8.0.gemfile
+            orm: active_record
+            adapter: sqlite3
+            asset: sprockets
+          - ruby: "4.0"
             gemfile: gemfiles/rails_8.0.gemfile
             orm: active_record
             adapter: sqlite3
@@ -73,7 +96,7 @@ jobs:
             orm: active_record
             adapter: sqlite3
             asset: sprockets
-          - ruby: 2.7
+          - ruby: "2.7"
             gemfile: gemfiles/rails_7.0.gemfile
             orm: mongoid
             adapter: sqlite3
