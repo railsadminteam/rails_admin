@@ -161,6 +161,19 @@ RSpec.describe 'RailsAdmin Pundit Authorization', type: :request do
     end
   end
 
+  context 'when the policy scope resolves to none' do
+    before do
+      @user.update(roles: [:admin])
+      allow_any_instance_of(PlayerPolicy::Scope).to receive(:resolve) { |policy_scope| policy_scope.scope.none }
+    end
+
+    it 'lists no record' do
+      @player = FactoryBot.create :player
+      visit index_path(model_name: 'player')
+      is_expected.not_to have_content(@player.name)
+    end
+  end
+
   context 'when custom authorization key is suffixed with ?' do
     before do
       @user.update(roles: [:admin])

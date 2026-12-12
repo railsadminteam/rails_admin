@@ -20,7 +20,7 @@ module RailsAdmin
 
         register_instance_option :controller do
           proc do
-            @history = @auditing_adapter&.latest(@action.auditing_versions_limit) if @action.history?
+            @history = @action.visible_history(@auditing_adapter&.latest(@action.auditing_versions_limit), @authorization_adapter) if @action.history?
             if @action.statistics?
               model_configs = RailsAdmin::Config.visible_models(controller: self)
 
@@ -55,6 +55,18 @@ module RailsAdmin
 
         register_instance_option :history? do
           true
+        end
+
+        # Only models whose every record the user may see the history of; the rest are left to history_index.
+        def visible_history(entries, authorization_adapter)
+          return if entries.nil?
+
+          models = RailsAdmin::Config.visible_models(bindings).collect(&:abstract_model).select do |abstract_model|
+            next false unless RailsAdmin::Config::Actions.find(:history_index, bindings.merge(abstract_model: abstract_model)).try(:authorized?)
+
+            abstract_model.selects_all?(abstract_model.intersect(abstract_model.scoped, authorization_adapter&.query(:history, abstract_model)))
+          end
+          entries.select { |entry| models.any? { |abstract_model| abstract_model.model.name == entry.table } }
         end
       end
     end

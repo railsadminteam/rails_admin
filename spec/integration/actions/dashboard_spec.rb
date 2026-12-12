@@ -48,6 +48,94 @@ RSpec.describe 'Dashboard action', type: :request do
     is_expected.not_to have_content 'Jackie Robinson'
   end
 
+  describe 'history', active_record: true do
+    let(:user) { FactoryBot.create :user }
+
+    before do
+      with_versioning do
+        PaperTrailTest.create!(name: 'mine')
+        PaperTrailTest.create!(name: 'theirs').update!(name: 'theirs-updated')
+        doomed = PaperTrailTest.create!(name: 'mine')
+        doomed.destroy!
+        @destroyed_label = "Paper trail test ##{doomed.id}"
+      end
+      RailsAdmin.config do |c|
+        c.audit_with :paper_trail, 'User', 'PaperTrail::Version'
+        c.authenticate_with { warden.authenticate! scope: :user }
+        c.current_user_method(&:current_user)
+      end
+      login_as user
+    end
+
+    it 'shows the history of every record without authorization' do
+      visit dashboard_path
+      is_expected.to have_content('theirs-updated')
+      is_expected.to have_content(@destroyed_label)
+    end
+
+    context 'with CanCanCan' do
+      let(:ability) do
+        Class.new do
+          include CanCan::Ability
+          def initialize(_user)
+            can :access, :rails_admin
+            can :read, :dashboard
+            can :read, :history
+            can :manage, PaperTrailTest, name: 'mine'
+          end
+        end
+      end
+
+      it 'leaves out a model the user may see only part of' do
+        ability_class = ability
+        RailsAdmin.config { |c| c.authorize_with(:cancancan, ability_class) }
+        visit dashboard_path
+        is_expected.not_to have_css('td', text: /\Amine\z/)
+        is_expected.not_to have_content('theirs-updated')
+        is_expected.not_to have_content(@destroyed_label)
+      end
+
+      it 'shows the history of a model the user may see every record of' do
+        full_ability = Class.new do
+          include CanCan::Ability
+          def initialize(_user)
+            can :manage, :all
+          end
+        end
+        RailsAdmin.config { |c| c.authorize_with(:cancancan, full_ability) }
+        visit dashboard_path
+        is_expected.to have_content('theirs-updated')
+        is_expected.to have_content(@destroyed_label)
+      end
+    end
+
+    context 'with Pundit' do
+      before do
+        stub_const('PaperTrailTestPolicy', Class.new(ApplicationPolicy) do
+          const_set(:Scope, Class.new do
+            def initialize(_user, scope)
+              @scope = scope
+            end
+
+            def resolve
+              @scope.where(name: 'mine')
+            end
+          end)
+          define_method(:index?) { true }
+        end)
+        RailsAdmin.config { |c| c.authorize_with(:pundit) }
+        user.update(roles: %i[admin])
+      end
+
+      it 'leaves out a model whose policy scope is narrowed' do
+        visit dashboard_path
+        is_expected.not_to have_css('td', text: /\Amine\z/)
+        is_expected.not_to have_content('theirs-updated')
+        is_expected.not_to have_content(@destroyed_label)
+      end
+    end
+  end
+
   it 'counts are different for same-named models in different modules' do
     allow(RailsAdmin.config(User::Confirmed).abstract_model).to receive(:count).and_return(10)
     allow(RailsAdmin.config(Comment::Confirmed).abstract_model).to receive(:count).and_return(0)

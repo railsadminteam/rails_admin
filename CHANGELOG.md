@@ -4,10 +4,19 @@
 
 [Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v3.3.1...HEAD)
 
+### Changed
+
+- The history is empty for a user limited to some records when the auditing adapter lacks `#listing_for_objects` ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+
 ### Fixed
 
 - Fix deprecated configuration options raising `NoMethodError` in place of a deprecation warning on Rails 7.2 and later
 - Fix a `String#mb_chars` deprecation warning on Rails 8.1 when filtering a string field on a database other than PostgreSQL
+
+### Security
+
+- Fix the history showing changes to records outside the user's authorization scope ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- Fix an empty policy scope on Mongoid showing every record ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
 
 ## [3.3.1](https://github.com/railsadminteam/rails_admin/tree/v3.3.1) - 2026-10-05
 

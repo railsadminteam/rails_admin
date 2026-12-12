@@ -37,6 +37,136 @@ RSpec.describe 'HistoryIndex action', type: :request, active_record: true do
     is_expected.to have_css('th.item.headerSortDown')
   end
 
+  describe 'authorization scope' do
+    let(:ability) do
+      Class.new do
+        include CanCan::Ability
+        def initialize(user)
+          can :access, :rails_admin
+          can :read, :dashboard
+          if user.roles.include?(:restricted)
+            can :manage, PaperTrailTest, name: 'mine'
+          else
+            can :manage, :all
+          end
+        end
+      end
+    end
+
+    before do
+      with_versioning do
+        PaperTrailTest.create!(name: 'mine')
+        PaperTrailTest.create!(name: 'theirs').update!(name: 'theirs-updated')
+        # Its last state is within the restricted scope, but that cannot be told from the records
+        doomed = PaperTrailTest.create!(name: 'mine')
+        doomed.destroy!
+        @destroyed_label = "Paper trail test ##{doomed.id}"
+      end
+      RailsAdmin.config do |c|
+        c.authenticate_with { warden.authenticate! scope: :user }
+        c.current_user_method(&:current_user)
+      end
+      login_as user
+    end
+
+    context 'with CanCanCan' do
+      before do
+        ability_class = ability
+        RailsAdmin.config { |c| c.authorize_with(:cancancan, ability_class) }
+      end
+
+      it 'lists only the records the user may see' do
+        user.update(roles: %i[restricted])
+        visit history_index_path(model_name: 'paper_trail_test')
+        is_expected.to have_css('td', text: /\Amine\z/)
+        is_expected.not_to have_content('theirs-updated')
+      end
+
+      it 'leaves out destroyed records unless the user may see every record' do
+        user.update(roles: %i[restricted])
+        visit history_index_path(model_name: 'paper_trail_test')
+        is_expected.not_to have_content(@destroyed_label)
+      end
+
+      it 'lists destroyed records for a user who may see every record' do
+        visit history_index_path(model_name: 'paper_trail_test')
+        is_expected.to have_content(@destroyed_label)
+        is_expected.to have_content('theirs-updated')
+      end
+    end
+
+    context 'with Pundit' do
+      before do
+        stub_const('PaperTrailTestPolicy', Class.new(ApplicationPolicy) do
+          const_set(:Scope, Class.new do
+            def initialize(_user, scope)
+              @scope = scope
+            end
+
+            def resolve
+              @scope.where(name: 'mine')
+            end
+          end)
+        end)
+        RailsAdmin.config { |c| c.authorize_with(:pundit) }
+        user.update(roles: %i[admin])
+      end
+
+      it 'lists only the records within the policy scope' do
+        visit history_index_path(model_name: 'paper_trail_test')
+        is_expected.to have_css('td', text: /\Amine\z/)
+        is_expected.not_to have_content('theirs-updated')
+        is_expected.not_to have_content(@destroyed_label)
+      end
+    end
+
+    context 'without authorization' do
+      it 'lists destroyed records' do
+        visit history_index_path(model_name: 'paper_trail_test')
+        is_expected.to have_content(@destroyed_label)
+      end
+    end
+
+    context 'with an auditing adapter which cannot narrow the listing' do
+      let(:legacy_adapter) do
+        Class.new do
+          def initialize(inner)
+            @inner = inner
+          end
+
+          def listing_for_model(*args)
+            @inner.listing_for_model(*args)
+          end
+        end
+      end
+
+      before do
+        adapter_class = legacy_adapter
+        ability_class = ability
+        RailsAdmin.config do |c|
+          c.authorize_with(:cancancan, ability_class)
+          c.audit_with { @auditing_adapter = adapter_class.new(RailsAdmin::Extensions::PaperTrail::AuditingAdapter.new(self, 'User', 'PaperTrail::Version')) }
+        end
+        allow(Rails.logger).to receive(:warn).and_call_original
+      end
+
+      it 'lists nothing and warns when the user may not see every record' do
+        user.update(roles: %i[restricted])
+        expect(Rails.logger).to receive(:warn).with(/listing_for_objects/)
+        visit history_index_path(model_name: 'paper_trail_test')
+        is_expected.not_to have_css('td', text: /\Amine\z/)
+        is_expected.not_to have_content('theirs-updated')
+      end
+
+      it 'lists everything when the user may see every record' do
+        expect(Rails.logger).not_to receive(:warn).with(/listing_for_objects/)
+        visit history_index_path(model_name: 'paper_trail_test')
+        is_expected.to have_content('theirs-updated')
+        is_expected.to have_content(@destroyed_label)
+      end
+    end
+  end
+
   context "when Kaminari's custom param_name is set" do
     before { Kaminari.config.param_name = :pagina }
     after { Kaminari.config.param_name = :page }

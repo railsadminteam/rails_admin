@@ -126,6 +126,11 @@ module RailsAdmin
           listing_for_model_or_object(model, nil, query, sort, sort_reverse, all, page, per_page)
         end
 
+        def listing_for_objects(model, objects, query, sort, sort_reverse, all, page, per_page = (RailsAdmin::Config.default_items_per_page || 20))
+          versions = versions_for_model(model).where(item_id: objects.select(model.model.primary_key))
+          listing_for_versions(versions, query, sort, sort_reverse, all, page, per_page)
+        end
+
         def listing_for_object(model, object, query, sort, sort_reverse, all, page, per_page = (RailsAdmin::Config.default_items_per_page || 20))
           listing_for_model_or_object(model, object, query, sort, sort_reverse, all, page, per_page)
         end
@@ -134,6 +139,11 @@ module RailsAdmin
 
         # - model - a RailsAdmin::AbstractModel
         def listing_for_model_or_object(model, object, query, sort, sort_reverse, all, page, per_page)
+          versions = object.nil? ? versions_for_model(model) : object.public_send(model.model.versions_association_name)
+          listing_for_versions(versions, query, sort, sort_reverse, all, page, per_page)
+        end
+
+        def listing_for_versions(versions, query, sort, sort_reverse, all, page, per_page)
           sort =
             if sort.present?
               {COLUMN_MAPPING[sort.to_sym] => sort_reverse ? :desc : :asc}
@@ -143,7 +153,6 @@ module RailsAdmin
 
           current_page = page.presence || '1'
 
-          versions = object.nil? ? versions_for_model(model) : object.public_send(model.model.versions_association_name)
           versions = versions.where('event LIKE ?', "%#{query}%") if query.present?
           versions = versions.order(sort)
           versions = versions.send(Kaminari.config.page_method_name, current_page).per(per_page) unless all

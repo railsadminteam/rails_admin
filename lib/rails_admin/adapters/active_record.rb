@@ -29,6 +29,16 @@ module RailsAdmin
         model.none
       end
 
+      # Narrows a scope to the records another scope of the same model selects.
+      def intersect(scope, other)
+        other ? scope.merge(other) : scope
+      end
+
+      # Whether a scope selects every record; an order or the like makes it a no, which is the safe side.
+      def selects_all?(scope)
+        scope.respond_to?(:to_sql) && scope.to_sql == scoped.to_sql
+      end
+
       def first(options = {}, scope = nil)
         all(options, scope).first
       end

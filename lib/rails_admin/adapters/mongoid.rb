@@ -44,6 +44,19 @@ module RailsAdmin
         scoped.in(_id: [])
       end
 
+      # So is one an application hands over, like a Pundit scope's.
+      def intersect(scope, other)
+        return scope unless other
+
+        narrowed = scope.merge(other)
+        [scope, other].any? { |s| s.try(:empty_and_chainable?) } ? narrowed.in(_id: []) : narrowed
+      end
+
+      def selects_all?(scope)
+        scope.respond_to?(:selector) && !scope.empty_and_chainable? &&
+          scope.selector == scoped.selector && scope.options == scoped.options
+      end
+
       def first(options = {}, scope = nil)
         all(options, scope).first
       end

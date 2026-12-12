@@ -104,6 +104,28 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
       expect(abstract_model.scoped.merge(abstract_model.none).to_a).to eq []
     end
 
+    describe '#selects_all?' do
+      it 'is true for the whole model' do
+        expect(abstract_model.selects_all?(abstract_model.scoped)).to be true
+      end
+
+      it 'is true for the whole model merged with an unconditional relation' do
+        expect(abstract_model.selects_all?(abstract_model.scoped.merge(Player.all))).to be true
+      end
+
+      it 'is false for a narrowed scope' do
+        expect(abstract_model.selects_all?(abstract_model.scoped.merge(Player.where(name: 'x')))).to be false
+      end
+
+      it 'is false for a scope matching nothing' do
+        expect(abstract_model.selects_all?(abstract_model.none)).to be false
+      end
+
+      it 'is false for what is not a scope' do
+        expect(abstract_model.selects_all?(@players)).to be false
+      end
+    end
+
     describe '#count' do
       it 'returns count of items' do
         expect(abstract_model.count).to eq(@players.count)

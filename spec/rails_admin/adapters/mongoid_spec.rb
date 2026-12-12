@@ -57,6 +57,46 @@ RSpec.describe 'RailsAdmin::Adapters::Mongoid', mongoid: true do
       expect(@abstract_model.scoped.merge(@abstract_model.none).to_a).to eq []
     end
 
+    describe '#selects_all?' do
+      it 'is true for the whole model' do
+        expect(@abstract_model.selects_all?(@abstract_model.scoped)).to be true
+      end
+
+      it 'is true for the whole model merged with an unconditional criteria' do
+        expect(@abstract_model.selects_all?(@abstract_model.scoped.merge(Player.all))).to be true
+      end
+
+      it 'is false for a narrowed scope' do
+        expect(@abstract_model.selects_all?(@abstract_model.scoped.merge(Player.where(name: 'x')))).to be false
+      end
+
+      it 'is false for a scope matching nothing' do
+        expect(@abstract_model.selects_all?(@abstract_model.none)).to be false
+      end
+
+      it 'is false for what is not a scope' do
+        expect(@abstract_model.selects_all?(@players)).to be false
+      end
+
+      it "is false for Mongoid's own empty criteria" do
+        expect(@abstract_model.selects_all?(Player.all.none)).to be false
+      end
+    end
+
+    describe '#intersect' do
+      it "matches nothing when intersected with Mongoid's own empty criteria" do
+        expect(@abstract_model.intersect(@abstract_model.scoped, Player.all.none).to_a).to eq []
+      end
+
+      it 'narrows a scope to what another criteria selects' do
+        expect(@abstract_model.intersect(@abstract_model.scoped, Player.where(name: @players.first.name)).to_a).to eq [@players.first]
+      end
+
+      it 'leaves the scope as it is when there is nothing to intersect with' do
+        expect(@abstract_model.intersect(@abstract_model.scoped, nil).to_a).to match_array @players
+      end
+    end
+
     it '#count returns count of items' do
       expect(@abstract_model.count).to eq(@players.count)
     end
