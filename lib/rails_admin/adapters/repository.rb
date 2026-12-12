@@ -37,6 +37,11 @@ module RailsAdmin
         name ? scope.send(name) : scope
       end
 
+      # Whether a scope selects every record of the model; no when it cannot tell.
+      def selects_all?(_scope)
+        false
+      end
+
       # Yield the records of a scope one at a time, in the order it is sorted in,
       # without holding all of them at once. What an export walks.
       #

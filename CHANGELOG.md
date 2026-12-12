@@ -4,6 +4,15 @@
 
 [Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.rc...HEAD)
 
+### Changed
+
+- The history is empty for a user limited to some records when the auditing adapter lacks `#listing_for_objects` ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+
+### Security
+
+- Fix the history showing changes to records outside the user's authorization scope ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- Fix an empty policy scope on Mongoid showing every record ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+
 ## [4.0.0.rc](https://github.com/railsadminteam/rails_admin/tree/v4.0.0.rc) - 2026-11-30
 
 [Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.beta2...v4.0.0.rc)

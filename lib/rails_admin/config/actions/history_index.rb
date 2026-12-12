@@ -21,7 +21,18 @@ module RailsAdmin
         register_instance_option :controller do
           proc do
             @general = true
-            @history = @auditing_adapter&.listing_for_model(@abstract_model, params[:query], params[:sort], params[:sort_reverse], params[:all], params[Kaminari.config.param_name]) || []
+            objects = @abstract_model.intersect(@abstract_model.scoped, @authorization_adapter&.query(:history, @abstract_model))
+            listing = [params[:query], params[:sort], params[:sort_reverse], params[:all], params[Kaminari.config.param_name]]
+            # Destroyed records are out of any narrowed scope, so only a user who may see every record sees their history.
+            @history =
+              if @abstract_model.selects_all?(objects)
+                @auditing_adapter&.listing_for_model(@abstract_model, *listing)
+              elsif @auditing_adapter.respond_to?(:listing_for_objects)
+                @auditing_adapter.listing_for_objects(@abstract_model, objects, *listing)
+              elsif @auditing_adapter
+                Rails.logger.warn("#{@auditing_adapter.class} cannot narrow the history to the user's authorization scope, so none is listed. Implement #listing_for_objects to list it.")
+                nil
+              end || []
 
             render @action.template_name
           end

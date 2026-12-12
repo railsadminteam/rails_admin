@@ -39,6 +39,26 @@ RSpec.describe RailsAdmin::Extensions::PaperTrail::AuditingAdapter, active_recor
     end
   end
 
+  describe '#listing_for_objects' do
+    subject { RailsAdmin::Extensions::PaperTrail::AuditingAdapter.new(nil) }
+    let(:model) { RailsAdmin::AbstractModel.new(PaperTrailTest) }
+    let!(:mine) { with_versioning { PaperTrailTest.create!(name: 'mine') } }
+    let!(:theirs) { with_versioning { PaperTrailTest.create!(name: 'theirs') } }
+    let!(:destroyed_id) { with_versioning { PaperTrailTest.create!(name: 'gone').tap(&:destroy!).id } }
+
+    def items(objects)
+      subject.listing_for_objects(model, objects, nil, false, false, true, nil, 20).map(&:item).uniq
+    end
+
+    it 'lists the versions of the given records only' do
+      expect(items(PaperTrailTest.where(id: mine.id))).to eq [mine.id]
+    end
+
+    it 'leaves out destroyed records, which are no longer among the records' do
+      expect(items(PaperTrailTest.all)).to match_array [mine.id, theirs.id]
+    end
+  end
+
   describe '#listing_for_object' do
     subject { RailsAdmin::Extensions::PaperTrail::AuditingAdapter.new(nil) }
     let(:model) { RailsAdmin::AbstractModel.new(PaperTrailTest) }

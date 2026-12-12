@@ -135,8 +135,38 @@ RSpec.shared_examples 'a RailsAdmin adapter' do
         expect(abstract_model.intersect(abstract_model.scoped, abstract_model.where(name: players.first.name)).to_a).to eq [players.first]
       end
 
+      it "matches nothing when intersected with the ORM's own empty scope" do
+        expect(abstract_model.intersect(abstract_model.scoped, model_class.all.none).to_a).to eq []
+      end
+
       it 'leaves the scope as it is when there is nothing to intersect with' do
         expect(abstract_model.intersect(abstract_model.scoped, nil).to_a).to match_array players
+      end
+    end
+
+    describe '#selects_all?' do
+      it 'is true for the whole model' do
+        expect(abstract_model.selects_all?(abstract_model.scoped)).to be true
+      end
+
+      it 'is true for the whole model intersected with nothing' do
+        expect(abstract_model.selects_all?(abstract_model.intersect(abstract_model.scoped, nil))).to be true
+      end
+
+      it 'is false for a narrowed scope' do
+        expect(abstract_model.selects_all?(abstract_model.intersect(abstract_model.scoped, abstract_model.where(name: 'x')))).to be false
+      end
+
+      it 'is false for a scope matching nothing' do
+        expect(abstract_model.selects_all?(abstract_model.none)).to be false
+      end
+
+      it "is false for the ORM's own empty scope" do
+        expect(abstract_model.selects_all?(model_class.all.none)).to be false
+      end
+
+      it 'is false for what is not a scope' do
+        expect(abstract_model.selects_all?(players)).to be false
       end
     end
 

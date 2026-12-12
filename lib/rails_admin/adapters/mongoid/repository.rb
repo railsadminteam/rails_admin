@@ -31,9 +31,20 @@ module RailsAdmin
           model.scoped
         end
 
+        def selects_all?(scope)
+          scope.respond_to?(:selector) && !scope.empty_and_chainable? &&
+            scope.selector == scoped.selector && scope.options == scoped.options
+        end
+
         # Criteria#none is lost when merged into another criteria
         def none
           scoped.in(_id: [])
+        end
+
+        # So is one an application hands over, like a Pundit scope's.
+        def intersect(scope, other)
+          narrowed = super
+          [scope, other].any? { |s| s.try(:empty_and_chainable?) } ? narrowed.in(_id: []) : narrowed
         end
 
         # Mongoid's #attributes holds what the document actually carries, so an
