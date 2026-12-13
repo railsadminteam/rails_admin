@@ -100,6 +100,7 @@ This library aims to support and is [tested against][ghactions] the following Ru
 - Ruby 3.2
 - Ruby 3.3
 - Ruby 3.4
+- Ruby 4.0
 - [JRuby][]
 
 [jruby]: http://jruby.org/
