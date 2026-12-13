@@ -36,73 +36,73 @@ jobs:
       MERGE_TOKEN: ${{ secrets.DEPENDABOT_MERGE_TOKEN }}
       SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
     steps:
-    - name: Merge if Dependabot made every commit, no update is major, and every check passed
-      run: |
-        pr=$(gh api "repos/$GH_REPO/commits/$SHA/pulls" \
-          --jq '[.[] | select(.state == "open" and .head.sha == env.SHA and .user.login == "dependabot[bot]")][0].number // empty')
-        if [ -z "$pr" ]; then
-          echo "No open Dependabot pull request has $SHA as its head"
-          exit 0
-        fi
-        echo "Pull request #$pr"
-
-        commits=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/commits?per_page=100" \
-          --jq '.[] | "\(.author.login // "") \(.commit.verification.verified)"')
-        if grep -qv '^dependabot\[bot\] true$' <<< "$commits"; then
-          echo "::notice::Not merging: the pull request has commits that Dependabot did not make"
-          exit 0
-        fi
-        messages=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/commits?per_page=100" --jq '.[].commit.message')
-        types=$(sed -n 's/^ *update-type: *//p' <<< "$messages" | sort -u)
-        # An update to a version requirement, such as "Update rubocop requirement from ~> 1.92.0 to ~> 1.93.0", has no
-        # update-type, so compare the highest version on each side of the title instead, for a single dependency
-        title=$(gh pr view "$pr" --json title --jq .title)
-        if [ -z "$types" ] && [ "$(grep -c 'dependency-name:' <<< "$messages")" = 1 ] &&
-          [[ "$title" =~ \ from\ (.+)\ to\ (.+)$ ]]; then
-          old=$(grep -oE '[0-9]+(\.[0-9]+)*' <<< "${BASH_REMATCH[1]}" | sort -V | tail -n 1)
-          new=$(grep -oE '[0-9]+(\.[0-9]+)*' <<< "${BASH_REMATCH[2]%% in /*}" | sort -V | tail -n 1)
-          IFS=. read -r old_major old_minor _ <<< "$old"
-          IFS=. read -r new_major new_minor _ <<< "$new"
-          echo "Requirement versions: ${old:-none} to ${new:-none}"
-          if [ -n "$old" ] && [ -n "$new" ] && [ "$(printf '%s\n' "$old" "$new" | sort -V | tail -n 1)" = "$new" ] &&
-            [ "$old_major" = "$new_major" ] && { [ "$old_major" != 0 ] || [ "${old_minor:-0}" = "${new_minor:-0}" ]; }; then
-            types=version-update:semver-minor
+      - name: Merge if Dependabot made every commit, no update is major, and every check passed
+        run: |
+          pr=$(gh api "repos/$GH_REPO/commits/$SHA/pulls" \
+            --jq '[.[] | select(.state == "open" and .head.sha == env.SHA and .user.login == "dependabot[bot]")][0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No open Dependabot pull request has $SHA as its head"
+            exit 0
           fi
-        fi
-        echo "Update types: ${types:-none}"
-        if [ -z "$types" ] || grep -qvE '^version-update:semver-(patch|minor)$' <<< "$types"; then
-          echo "::notice::Not merging: this is a major or unknown update, so it needs a person to merge it"
-          exit 0
-        fi
+          echo "Pull request #$pr"
 
-        checks=$(gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" \
-          --jq '.check_runs[] | select(.name != env.JOB) | "\(.status) \(.conclusion) \(.name)"')
-        status=$(gh api "repos/$GH_REPO/commits/$SHA/status" --jq '"\(.state) \(.total_count)"')
-        if [ -z "$checks" ] && [ "${status#* }" = 0 ]; then
-          echo "::notice::Not merging: no checks ran on this commit"
-          exit 0
-        fi
-        failed=$(grep '^completed ' <<< "$checks" | grep -vE '^completed (success|neutral|skipped) ' || true)
-        if [ -n "$failed" ] || [[ "$status" =~ ^(failure|error)\  ]]; then
-          echo "::notice::Not merging: some checks did not pass"
-          printf '%s\n' "$failed"
-          exit 0
-        fi
-        pending=$(grep -cvE '^(completed |$)' <<< "$checks" || true)
-        if [ "$pending" != 0 ] || [[ "$status" =~ ^pending\ [1-9] ]]; then
-          echo "Not merging yet: $pending check runs are still going (commit status: $status). The next workflow to finish runs this again."
-          exit 0
-        fi
+          commits=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/commits?per_page=100" \
+            --jq '.[] | "\(.author.login // "") \(.commit.verification.verified)"')
+          if grep -qv '^dependabot\[bot\] true$' <<< "$commits"; then
+            echo "::notice::Not merging: the pull request has commits that Dependabot did not make"
+            exit 0
+          fi
+          messages=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/commits?per_page=100" --jq '.[].commit.message')
+          types=$(sed -n 's/^ *update-type: *//p' <<< "$messages" | sort -u)
+          # An update to a version requirement, such as "Update rubocop requirement from ~> 1.92.0 to ~> 1.93.0", has no
+          # update-type, so compare the highest version on each side of the title instead, for a single dependency
+          title=$(gh pr view "$pr" --json title --jq .title)
+          if [ -z "$types" ] && [ "$(grep -c 'dependency-name:' <<< "$messages")" = 1 ] &&
+            [[ "$title" =~ \ from\ (.+)\ to\ (.+)$ ]]; then
+            old=$(grep -oE '[0-9]+(\.[0-9]+)*' <<< "${BASH_REMATCH[1]}" | sort -V | tail -n 1)
+            new=$(grep -oE '[0-9]+(\.[0-9]+)*' <<< "${BASH_REMATCH[2]%% in /*}" | sort -V | tail -n 1)
+            IFS=. read -r old_major old_minor _ <<< "$old"
+            IFS=. read -r new_major new_minor _ <<< "$new"
+            echo "Requirement versions: ${old:-none} to ${new:-none}"
+            if [ -n "$old" ] && [ -n "$new" ] && [ "$(printf '%s\n' "$old" "$new" | sort -V | tail -n 1)" = "$new" ] &&
+              [ "$old_major" = "$new_major" ] && { [ "$old_major" != 0 ] || [ "${old_minor:-0}" = "${new_minor:-0}" ]; }; then
+              types=version-update:semver-minor
+            fi
+          fi
+          echo "Update types: ${types:-none}"
+          if [ -z "$types" ] || grep -qvE '^version-update:semver-(patch|minor)$' <<< "$types"; then
+            echo "::notice::Not merging: this is a major or unknown update, so it needs a person to merge it"
+            exit 0
+          fi
 
-        decision=$(gh pr view "$pr" --json reviewDecision --jq .reviewDecision)
-        if [ "$decision" = REVIEW_REQUIRED ] || [ "$decision" = CHANGES_REQUESTED ]; then
-          echo "::notice::Every check passed, but the pull request needs an approving review. It merges once approved."
-          exit 0
-        fi
-        # The workflow's own token may not merge a change to .github/workflows, so the merge uses a personal
-        # access token with the repo and workflow scopes
-        if [ -z "$MERGE_TOKEN" ]; then
-          echo "::error::Can't merge: the DEPENDABOT_MERGE_TOKEN secret is not set"
-          exit 1
-        fi
-        GH_TOKEN=$MERGE_TOKEN gh pr merge "$pr" "--$MERGE_METHOD" --match-head-commit "$SHA"
+          checks=$(gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '.check_runs[] | select(.name != env.JOB) | "\(.status) \(.conclusion) \(.name)"')
+          status=$(gh api "repos/$GH_REPO/commits/$SHA/status" --jq '"\(.state) \(.total_count)"')
+          if [ -z "$checks" ] && [ "${status#* }" = 0 ]; then
+            echo "::notice::Not merging: no checks ran on this commit"
+            exit 0
+          fi
+          failed=$(grep '^completed ' <<< "$checks" | grep -vE '^completed (success|neutral|skipped) ' || true)
+          if [ -n "$failed" ] || [[ "$status" =~ ^(failure|error)\  ]]; then
+            echo "::notice::Not merging: some checks did not pass"
+            printf '%s\n' "$failed"
+            exit 0
+          fi
+          pending=$(grep -cvE '^(completed |$)' <<< "$checks" || true)
+          if [ "$pending" != 0 ] || [[ "$status" =~ ^pending\ [1-9] ]]; then
+            echo "Not merging yet: $pending check runs are still going (commit status: $status). The next workflow to finish runs this again."
+            exit 0
+          fi
+
+          decision=$(gh pr view "$pr" --json reviewDecision --jq .reviewDecision)
+          if [ "$decision" = REVIEW_REQUIRED ] || [ "$decision" = CHANGES_REQUESTED ]; then
+            echo "::notice::Every check passed, but the pull request needs an approving review. It merges once approved."
+            exit 0
+          fi
+          # The workflow's own token may not merge a change to .github/workflows, so the merge uses a personal
+          # access token with the repo and workflow scopes
+          if [ -z "$MERGE_TOKEN" ]; then
+            echo "::error::Can't merge: the DEPENDABOT_MERGE_TOKEN secret is not set"
+            exit 1
+          fi
+          GH_TOKEN=$MERGE_TOKEN gh pr merge "$pr" "--$MERGE_METHOD" --match-head-commit "$SHA"
