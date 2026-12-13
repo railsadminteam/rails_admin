@@ -12,9 +12,12 @@
 
 - Fix deprecated configuration options raising `NoMethodError` in place of a deprecation warning on Rails 7.2 and later
 - Fix a `String#mb_chars` deprecation warning on Rails 8.1 when filtering a string field on a database other than PostgreSQL
+- Fix a failed save keeping the changes made to the record's associations on ActiveRecord ([#3068](https://github.com/railsadminteam/rails_admin/issues/3068), [#1921](https://github.com/railsadminteam/rails_admin/issues/1921))
 
 ### Security
 
+- Fix an update the authorization refuses keeping the changes made to the record's associations on ActiveRecord ([GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
+- Fix a Pundit policy that memoizes what it looks at approving an update it would refuse ([GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
 - Fix the history showing changes to records outside the user's authorization scope ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
 - Fix an empty policy scope on Mongoid showing every record ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
 

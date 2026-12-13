@@ -26,10 +26,15 @@ module RailsAdmin
             elsif request.put? # UPDATE
               sanitize_params_for!(request.xhr? ? :modal : :update)
 
-              @object.assign_attributes(params[@abstract_model.param_key])
-              @authorization_adapter&.authorize(:update, @abstract_model, @object)
-              changes = @object.changes
-              if @object.save
+              changes = nil
+              saved = guarding_unauthorized_writes do
+                @abstract_model.save(@object) do |object|
+                  object.assign_attributes(params[@abstract_model.param_key])
+                  @authorization_adapter&.authorize(:update, @abstract_model, object)
+                  changes = object.changes
+                end
+              end
+              if saved
                 @auditing_adapter&.update_object(@object, @abstract_model, _current_user, changes)
                 respond_to do |format|
                   format.html { redirect_to_on_success }

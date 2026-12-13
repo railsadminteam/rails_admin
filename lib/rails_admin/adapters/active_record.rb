@@ -63,6 +63,16 @@ module RailsAdmin
         Array.wrap(objects).each(&:destroy)
       end
 
+      # The block makes the changes that belong to this save. Assigning to a
+      # saved record's has_many or has_one writes at once, so it is undone when
+      # the block raises or the save fails.
+      def save(object)
+        model.transaction do
+          yield object if block_given?
+          object.save || raise(::ActiveRecord::Rollback)
+        end || false
+      end
+
       def associations
         model.reflect_on_all_associations.collect do |association|
           Association.new(association, model)

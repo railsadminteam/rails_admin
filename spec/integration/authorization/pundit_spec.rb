@@ -123,6 +123,20 @@ RSpec.describe 'RailsAdmin Pundit Authorization', type: :request do
       choose name: 'player[retired]', option: '1'
       expect { click_button 'Save' }.to raise_error(Pundit::NotAuthorizedError)
     end
+
+    it 'PUT /admin/player/1/edit judges the record as assigned, even with a policy memoizing what it looked at' do
+      %i[edit? update?].each do |query|
+        allow_any_instance_of(PlayerPolicy).to receive(query).and_wrap_original do |original, *args|
+          policy = original.receiver
+          policy.instance_variable_defined?(:@memo) ? policy.instance_variable_get(:@memo) : policy.instance_variable_set(:@memo, original.call(*args))
+        end
+      end
+      @player = FactoryBot.create :player, retired: false
+      expect do
+        put edit_path(model_name: 'player', id: @player.id, player: {retired: '1'})
+      end.to raise_error(Pundit::NotAuthorizedError)
+      expect(@player.reload.retired).to be false
+    end
   end
 
   context 'when ApplicationController already has pundit_user' do

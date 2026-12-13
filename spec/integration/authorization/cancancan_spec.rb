@@ -36,6 +36,21 @@ RSpec.describe 'RailsAdmin CanCanCan Authorization', type: :request do
     end
   end
 
+  # Rules that look at what a record holds once the input is assigned
+  class AssociationAbility
+    include CanCan::Ability
+    def initialize(_user)
+      can :access, :rails_admin
+      can :read, :dashboard
+      can :read, Team, name: 'mine'
+      can(:update, Team) { |team| team.name == 'mine' && team.players.all? { |p| p.name == 'mine' } && team.fans.all? { |f| f.name == 'mine' } }
+      can :read, Player, name: 'mine'
+      can(:update, Player) { |player| player.name == 'mine' && (player.team.nil? || player.team.name == 'mine') && (player.draft.nil? || player.draft.college == 'mine') }
+      can :manage, Fan, name: 'mine'
+      can :manage, Draft, college: 'mine'
+    end
+  end
+
   subject { page }
 
   before do
@@ -357,6 +372,87 @@ RSpec.describe 'RailsAdmin CanCanCan Authorization', type: :request do
         visit delete_path(model_name: 'player', id: @player.id)
         expect(page.status_code).to eq(200)
       end
+    end
+  end
+
+  describe 'with rules on associations' do
+    let!(:team) { FactoryBot.create :team, name: 'mine' }
+    let!(:other_team) { FactoryBot.create :team, name: 'theirs' }
+    let!(:own_player) { FactoryBot.create :player, name: 'mine', team: team }
+    let!(:foreign_player) { FactoryBot.create :player, name: 'theirs', team: other_team }
+
+    before do
+      RailsAdmin.config do |c|
+        c.authorize_with :cancancan do
+          ability_class { AssociationAbility }
+        end
+      end
+    end
+
+    it 'PUT /admin/team/1/edit leaves no has_many assignment written when refused', active_record: true do
+      expect do
+        put edit_path(model_name: 'team', id: team.id, team: {player_ids: [own_player.id, foreign_player.id]})
+      end.to raise_error(CanCan::AccessDenied)
+      expect(foreign_player.reload.team_id).to eq other_team.id
+    end
+
+    it 'PUT /admin/team/1/edit leaves no has_many assignment written when the record fails to save', active_record: true do
+      free_player = FactoryBot.create :player, name: 'mine'
+      put edit_path(model_name: 'team', id: team.id, team: {player_ids: [own_player.id, free_player.id], manager: ''})
+      expect(response).to have_http_status(:not_acceptable)
+      expect(free_player.reload.team_id).to be_nil
+    end
+
+    # Mongoid writes these at once and cannot take them back.
+    it 'PUT /admin/team/1/edit tells about a has_many assignment it could not take back', mongoid: true do
+      expect do
+        put edit_path(model_name: 'team', id: team.id, team: {player_ids: [own_player.id, foreign_player.id]})
+      end.to raise_error(/could not be taken back/)
+    end
+
+    it 'PUT /admin/team/1/edit refuses as usual when what was written is allowed', mongoid: true do
+      free_player = FactoryBot.create :player, name: 'mine'
+      expect do
+        put edit_path(model_name: 'team', id: team.id, team: {player_ids: [own_player.id, free_player.id], name: 'theirs'})
+      end.to raise_error(CanCan::AccessDenied)
+    end
+
+    it 'PUT /admin/team/1/edit writes the has_many assignment allowed' do
+      free_player = FactoryBot.create :player, name: 'mine'
+      put edit_path(model_name: 'team', id: team.id, team: {player_ids: [own_player.id, free_player.id]})
+      expect(response).to have_http_status(:found)
+      expect(free_player.reload.team_id).to eq team.id
+    end
+
+    it 'PUT /admin/team/1/edit leaves no has_and_belongs_to_many assignment written when refused' do
+      foreign_fan = FactoryBot.create :fan, name: 'theirs'
+      expect do
+        put edit_path(model_name: 'team', id: team.id, team: {fan_ids: [foreign_fan.id]})
+      end.to raise_error(CanCan::AccessDenied)
+      expect(team.reload.fans).to be_empty
+    end
+
+    it 'PUT /admin/player/1/edit leaves no has_one assignment written when refused', active_record: true do
+      foreign_draft = FactoryBot.create :draft, college: 'theirs', player: foreign_player
+      expect do
+        put edit_path(model_name: 'player', id: own_player.id, player: {draft_id: foreign_draft.id})
+      end.to raise_error(CanCan::AccessDenied)
+      expect(foreign_draft.reload.player_id).to eq foreign_player.id
+    end
+
+    it 'PUT /admin/player/1/edit tells about a has_one assignment it could not take back', mongoid: true do
+      foreign_draft = FactoryBot.create :draft, college: 'theirs', player: foreign_player
+      expect do
+        put edit_path(model_name: 'player', id: own_player.id, player: {draft_id: foreign_draft.id})
+      end.to raise_error(/could not be taken back/)
+    end
+
+    it 'PUT /admin/player/1/edit leaves no belongs_to assignment written when refused' do
+      skip 'Rails 6.1 keeps a belongs_to target set through its inverse when the foreign key changes' if CI_ORM == :active_record && ActiveRecord.gem_version.segments.first(2) == [6, 1]
+      expect do
+        put edit_path(model_name: 'player', id: own_player.id, player: {team_id: other_team.id})
+      end.to raise_error(CanCan::AccessDenied)
+      expect(own_player.reload.team_id).to eq team.id
     end
   end
 end

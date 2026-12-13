@@ -12,6 +12,9 @@ module RailsAdmin
   class ActionNotAllowed < ::StandardError
   end
 
+  class UnauthorizedWritesLeft < ::StandardError
+  end
+
   class ApplicationController < Config.parent_controller.constantize
     include RailsAdmin::Extensions::ControllerExtension
 

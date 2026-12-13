@@ -130,6 +130,29 @@ module RailsAdmin
       end
     end
 
+    # An update that was refused or failed may still have written what was
+    # assigned to a has_many or has_one, where the store could not take it back.
+    # That is only harmful when what is left is something the user may not do,
+    # which is told apart from what the user could not do to begin with.
+    def guarding_unauthorized_writes
+      authorized_before = @authorization_adapter&.authorized?(:update, @abstract_model, @object)
+      yield
+    rescue StandardError
+      ensure_no_unauthorized_writes_left if authorized_before
+      raise
+    end
+
+    def ensure_no_unauthorized_writes_left
+      @object.reload
+      return if @authorization_adapter.authorized?(:update, @abstract_model, @object)
+
+      raise UnauthorizedWritesLeft.new(
+        "#{@abstract_model.model_name} #{params[:id]} was not updated, but what was written while assigning its " \
+        'associations could not be taken back and leaves it in a state the authorization does not allow. ' \
+        'RailsAdmin 4.0 undoes these writes in a transaction. See GHSA-qwcw-956x-6245.',
+      )
+    end
+
     def check_for_cancel
       return unless params[:_continue] || (params[:bulk_action] && !params[:bulk_ids])
 

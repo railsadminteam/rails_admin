@@ -89,6 +89,13 @@ module RailsAdmin
         Array.wrap(objects).each(&:destroy)
       end
 
+      # The block makes the changes that belong to this save. What it writes at
+      # once, like assigning to a saved document's has_many or has_one, stays.
+      def save(object)
+        yield object if block_given?
+        object.save
+      end
+
       def primary_key
         '_id'
       end
