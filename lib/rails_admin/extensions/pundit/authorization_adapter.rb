@@ -58,7 +58,9 @@ module RailsAdmin
 
       private
 
+        # Pundit caches a policy per record, but an update changes the record between its checks.
         def policy(record)
+          @controller.send(:policies).delete(record) unless record.is_a?(Class)
           @controller.send(:policy, record)
         rescue ::Pundit::NotDefinedError
           ::ApplicationPolicy.new(@controller.send(:pundit_user), record)

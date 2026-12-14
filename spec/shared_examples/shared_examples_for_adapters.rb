@@ -189,6 +189,31 @@ RSpec.shared_examples 'a RailsAdmin adapter' do
       end
     end
 
+    describe '#save' do
+      let(:team_model) { RailsAdmin::AbstractModel.new('Team') }
+      let(:team) { FactoryBot.create(:team) }
+
+      it 'saves the record with the changes the block makes' do
+        expect(team_model.save(team) { |t| t.player_ids = [players[0].id] }).to be true
+        expect(players[0].reload.team_id).to eq team.id
+      end
+
+      it 'undoes what the block wrote when it raises', transactions: true do
+        expect do
+          team_model.save(team) do |t|
+            t.player_ids = [players[0].id]
+            raise ArgumentError
+          end
+        end.to raise_error(ArgumentError)
+        expect(players[0].reload.team_id).to be_nil
+      end
+
+      it 'undoes what the block wrote when the record fails to save', transactions: true do
+        expect(team_model.save(team) { |t| t.assign_attributes(player_ids: [players[0].id], manager: '') }).to be false
+        expect(players[0].reload.team_id).to be_nil
+      end
+    end
+
     describe '#destroy' do
       it 'destroys multiple records' do
         abstract_model.destroy(players[0..1])

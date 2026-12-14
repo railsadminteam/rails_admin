@@ -79,7 +79,7 @@ Reaches the store.
 | `none`                                                     | a scope matching no record, which stays empty when it is intersected |
 | `intersect(scope, other)`                                  | narrowing a scope to what another scope of the same model selects    |
 | `scoped_by(scope, name)`                                   | applying one of the model's own named scopes                         |
-| `save(record)`                                             | persisting, including whatever else the store needs to call it saved |
+| `save(record) { ... }`                                     | persisting, including whatever else the store needs to call it saved |
 | `read(record, name)`                                       | one attribute, as the store holds it                                 |
 | `format_id`, `parse_id`                                    | how an id travels through a URL, and back                            |
 | `serialize_attribute`, `deserialize_attribute`             | casting a value the way the store would                              |
@@ -89,6 +89,15 @@ Reaches the store.
 and Mongoid both merge, which lets the other scope's conditions win where they
 collide instead of adding to them. A store with no merge of its own can
 intersect the two queries, or select the records of one within the other.
+
+The block given to `save` makes the changes that belong to that save, so the
+authorization can look at the record as it is about to be saved. Assigning to a
+saved record's `has_many` or `has_one` writes to the store at once, so a store
+that can undo those writes when the block raises or the save fails does so.
+Both adapters do it in a transaction, which MongoDB has only on a replica set or
+a sharded cluster; on a standalone server the writes stay. Under Mongoid 8,
+whose session is not per client, a save that writes through another client fails
+in the transaction.
 
 ## Criteria — how Config says what it wants
 

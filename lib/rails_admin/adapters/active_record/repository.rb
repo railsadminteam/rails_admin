@@ -49,6 +49,12 @@ module RailsAdmin
           Array.wrap(objects).each(&:destroy)
         end
 
+        def save(record)
+          model.transaction do
+            super || raise(::ActiveRecord::Rollback)
+          end || false
+        end
+
         # A relation loads whole when it is iterated, so the records are fetched
         # in batches. find_each does that, but only in primary key order, which is
         # why an export used to come out in a different order from the list.

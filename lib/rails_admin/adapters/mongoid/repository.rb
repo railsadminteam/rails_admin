@@ -2,6 +2,7 @@
 
 require 'rails_admin/adapters/repository'
 require 'rails_admin/adapters/mongoid/bson'
+require 'rails_admin/adapters/mongoid/transaction'
 
 module RailsAdmin
   module Adapters
@@ -93,9 +94,14 @@ module RailsAdmin
         #
         # Embedded documents are stored inside the parent and need none of this,
         # which is why the macro is matched as it is rather than through #type.
+        #
+        # What the block writes is undone in a transaction where the deployment
+        # has them, which a standalone server does not.
         def save(record)
           created = record.new_record?
-          record.save.tap { |saved| save_referenced_children(record) if saved && created }
+          Transaction.run(model) do
+            super.tap { |saved| save_referenced_children(record) if saved && created }
+          end
         end
 
       private

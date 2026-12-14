@@ -143,6 +143,29 @@ module RailsAdmin
       end
     end
 
+    # A refused update is rolled back, except for what was written outside the
+    # transaction: to another database, or on a MongoDB server without them.
+    # That is only harmful when it leaves something the user may not do, which
+    # is told apart from what the user could not do to begin with.
+    def guarding_unauthorized_writes
+      authorized_before = @authorization_adapter&.authorized?(:update, @abstract_model, @object)
+      yield
+    rescue StandardError
+      ensure_no_unauthorized_writes_left if authorized_before
+      raise
+    end
+
+    def ensure_no_unauthorized_writes_left
+      @object.reload
+      return if @authorization_adapter.authorized?(:update, @abstract_model, @object)
+
+      raise UnauthorizedWritesLeft.new(
+        "#{@abstract_model.model_name} #{params[:id]} was not updated, but what was written while assigning its " \
+        'associations could not be taken back and leaves it in a state the authorization does not allow. ' \
+        'See GHSA-qwcw-956x-6245.',
+      )
+    end
+
     def check_for_cancel
       return unless params[:_continue] || (params[:bulk_action] && !params[:bulk_ids])
 

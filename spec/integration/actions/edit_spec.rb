@@ -803,6 +803,18 @@ RSpec.describe 'Edit action', type: :request do
     end
   end
 
+  context 'with auditing' do
+    let(:auditing_adapter) { double('auditing adapter') }
+
+    it 'hands what was changed to the auditing adapter' do
+      player = FactoryBot.create :player, name: 'Jackie Robinson'
+      adapter = auditing_adapter
+      RailsAdmin.config.audit_with { @auditing_adapter = adapter }
+      expect(adapter).to receive(:update_object).with(player, anything, anything, hash_including('name' => ['Jackie Robinson', 'Rob Wooten']))
+      put edit_path(model_name: 'player', id: player.id, player: {name: 'Rob Wooten'})
+    end
+  end
+
   context 'with invalid object' do
     before do
       @player = FactoryBot.create :player

@@ -70,7 +70,13 @@ module RailsAdmin
 
       # Persist a record, and whatever else the store needs doing to call it
       # saved. Answers the way the record's own #save does.
+      #
+      # A block makes the changes to the record that belong to this save. Some
+      # of them, like assigning to a saved record's has_many, write to the store
+      # at once; adapters that can undo those when the block raises or the save
+      # fails do so.
       def save(record)
+        yield record if block_given?
         record.save
       end
 

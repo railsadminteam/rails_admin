@@ -166,5 +166,8 @@ RSpec.configure do |config|
     end
   end
 
+  # MongoDB has transactions only on a replica set, which CI runs but a local server may not.
+  config.filter_run_excluding transactions: ->(_) { CI_ORM == :mongoid && !Mongoid.default_client.database.command(hello: 1).first.key?('setName') }
+
   config.filter_run_excluding composite_primary_keys: true unless defined?(ActiveRecord) && ActiveRecord.gem_version >= Gem::Version.new('7.1') || defined?(CompositePrimaryKeys)
 end

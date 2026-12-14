@@ -53,6 +53,35 @@ RSpec.describe 'RailsAdmin::Adapters::Mongoid', mongoid: true do
         # to_a is added to invoke Mongoid query
       end
     end
+
+    describe '#save' do
+      let(:team_model) { RailsAdmin::AbstractModel.new('Team') }
+      let(:team) { FactoryBot.create(:team) }
+
+      it 'saves without a transaction where the deployment has none' do
+        allow_any_instance_of(Mongo::Session).to receive(:start_transaction).
+          and_raise(Mongo::Error::TransactionsNotSupported, 'standalone topology')
+        calls = 0
+        saved = team_model.save(team) do |t|
+          calls += 1
+          t.player_ids = [players[0].id]
+        end
+        expect(saved).to be true
+        expect(calls).to eq 1
+        expect(players[0].reload.team_id).to eq team.id
+      end
+
+      it 'saves in the transaction the application has started', transactions: true do
+        team.reload
+        players[0].reload
+        Team.with_session do |session|
+          session.start_transaction
+          expect(team_model.save(team) { |t| t.player_ids = [players[0].id] }).to be true
+          session.abort_transaction
+        end
+        expect(players[0].reload.team_id).to be_nil
+      end
+    end
   end
 
   describe 'searching on association' do
