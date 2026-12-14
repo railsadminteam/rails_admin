@@ -4,6 +4,10 @@
 
 [Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v3.3.1...HEAD)
 
+### Fixed
+
+- Fix deprecated configuration options raising `NoMethodError` in place of a deprecation warning on Rails 7.2 and later
+
 ## [3.3.1](https://github.com/railsadminteam/rails_admin/tree/v3.3.1) - 2026-10-05
 
 [Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v3.3.0...v3.3.1)

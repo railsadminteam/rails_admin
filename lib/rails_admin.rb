@@ -39,6 +39,10 @@ module RailsAdmin
     end
   end
 
+  def self.deprecator
+    @deprecator ||= ActiveSupport::Deprecation.new('4.0', 'RailsAdmin')
+  end
+
   # Backwards-compatible with safe_yaml/load when SafeYAML isn't available.
   # Evaluates available YAML loaders at boot and creates appropriate method,
   # so no conditionals are required at runtime.

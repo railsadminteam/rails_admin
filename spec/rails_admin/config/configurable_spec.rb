@@ -9,6 +9,8 @@ RSpec.describe RailsAdmin::Config::Configurable do
     register_instance_option :foo do
       'default'
     end
+
+    register_deprecated_instance_option :old_foo, :foo
   end
 
   subject { ConfigurableTest.new }
@@ -40,6 +42,13 @@ RSpec.describe RailsAdmin::Config::Configurable do
         end
         threads.each(&:join)
       end
+    end
+  end
+
+  describe 'deprecated option' do
+    it 'warns and delegates to the replacement' do
+      expect(RailsAdmin.deprecator).to receive(:warn).with(/old_foo configuration option is deprecated, please use foo/)
+      expect(subject.old_foo).to eq 'default'
     end
   end
 end

@@ -366,6 +366,13 @@ RSpec.describe RailsAdmin::Config do
     end
   end
 
+  describe '.sidescroll=' do
+    it 'warns that it is removed' do
+      expect(RailsAdmin.deprecator).to receive(:warn).with(/sidescroll configuration option was removed/)
+      RailsAdmin.config { |config| config.sidescroll = true }
+    end
+  end
+
   describe '.reset' do
     before do
       RailsAdmin.config do |config|
