@@ -7,10 +7,10 @@ RSpec.describe 'ActiveStorage field', type: :request, active_record: true do
   let(:field_test) { FactoryBot.create :field_test }
   before do
     # To suppress 'SQLite3::BusyException: database is locked' exception
-    @original = page.driver.browser.url_blacklist # rubocop:disable Naming/InclusiveLanguage
-    page.driver.browser.url_blacklist = [%r{/rails/active_storage/representations}] # rubocop:disable Naming/InclusiveLanguage
+    @original = url_blocklist
+    self.url_blocklist = [%r{/rails/active_storage/representations}]
   end
-  after { page.driver.browser.url_blacklist = @original } # rubocop:disable Naming/InclusiveLanguage
+  after { self.url_blocklist = @original }
 
   describe 'direct upload', js: true do
     before do

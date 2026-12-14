@@ -11,10 +11,10 @@ RSpec.describe 'MultipleActiveStorage field', type: :request, active_record: tru
       end
     end
     # To suppress 'SQLite3::BusyException: database is locked' exception
-    @original = page.driver.browser.url_blacklist # rubocop:disable Naming/InclusiveLanguage
-    page.driver.browser.url_blacklist = [%r{/rails/active_storage/representations}] # rubocop:disable Naming/InclusiveLanguage
+    @original = url_blocklist
+    self.url_blocklist = [%r{/rails/active_storage/representations}]
   end
-  after { page.driver.browser.url_blacklist = @original } # rubocop:disable Naming/InclusiveLanguage
+  after { self.url_blocklist = @original }
 
   it 'supports uploading multiple files', js: true do
     visit new_path(model_name: 'field_test')
