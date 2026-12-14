@@ -49,7 +49,11 @@ class Tableless < ActiveRecord::Base
             precision: cast_type.precision,
             scale: cast_type.scale,
           )
-          ActiveRecord::ConnectionAdapters::Column.new(name.to_s, default, type_metadata, null)
+          if ActiveRecord.version > Gem::Version.new('8.1.0.beta')
+            ActiveRecord::ConnectionAdapters::Column.new(name.to_s, cast_type, default, type_metadata, null)
+          else
+            ActiveRecord::ConnectionAdapters::Column.new(name.to_s, default, type_metadata, null)
+          end
         else
           ActiveRecord::ConnectionAdapters::Column.new(name.to_s, default, cast_type, sql_type.to_s, null)
         end

@@ -7,6 +7,7 @@
 ### Fixed
 
 - Fix deprecated configuration options raising `NoMethodError` in place of a deprecation warning on Rails 7.2 and later
+- Fix a `String#mb_chars` deprecation warning on Rails 8.1 when filtering a string field on a database other than PostgreSQL
 
 ## [3.3.1](https://github.com/railsadminteam/rails_admin/tree/v3.3.1) - 2026-10-05
 
