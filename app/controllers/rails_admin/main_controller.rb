@@ -152,6 +152,9 @@ module RailsAdmin
     def get_collection(model_config, scope, pagination)
       section = @action.key == :export ? model_config.export : model_config.list
       eager_loads = section.fields.flat_map(&:eager_load_values)
+      # The search and the filters are built from the list fields, and the
+      # tables their conditions reference have to be loaded with the records.
+      eager_loads |= searched_list_fields(model_config).flat_map(&:eager_load_values) if @action.key == :export
       options = {}
       options = options.merge(page: (params[Kaminari.config.param_name] || 1).to_i, per: (params[:per] || model_config.list.items_per_page)) if pagination
       options = options.merge(include: eager_loads) unless eager_loads.blank?
@@ -160,6 +163,14 @@ module RailsAdmin
       options = options.merge(filters: params[:f]) if params[:f].present?
       options = options.merge(bulk_ids: params[:bulk_ids]) if params[:bulk_ids]
       model_config.abstract_model.all(options, scope)
+    end
+
+    # The list fields the search query and the filters of the request go through.
+    def searched_list_fields(model_config)
+      model_config.list.fields.select do |field|
+        (params[:query].present? && field.queryable?) ||
+          (params[:f].respond_to?(:key?) && params[:f].key?(field.name.to_s) && field.filterable?)
+      end
     end
 
     # Which of the list's scopes the request selects, if the list has any.

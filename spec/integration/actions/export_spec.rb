@@ -272,6 +272,40 @@ RSpec.describe 'Export action', type: :request do
     end
   end
 
+  describe 'when found by a has_many association searched by its columns' do
+    before do
+      RailsAdmin.config Team do
+        list do
+          field :name
+          field :players do
+            searchable [:name]
+            filterable true
+            queryable true
+          end
+        end
+        export do
+          field :name
+        end
+      end
+      FactoryBot.create(:team, name: 'found').tap { |team| FactoryBot.create(:player, team: team, name: 'needle') }
+      FactoryBot.create(:team, name: 'left out').tap { |team| FactoryBot.create(:player, team: team, name: 'haystack') }
+    end
+
+    it 'exports the records the filter finds' do
+      visit export_path(model_name: 'team', f: {players: {'1' => {v: 'needle'}}})
+      click_button 'Export to csv'
+      is_expected.to have_content 'found'
+      is_expected.to have_no_content 'left out'
+    end
+
+    it 'exports the records the search query finds' do
+      visit export_path(model_name: 'team', query: 'needle')
+      click_button 'Export to csv'
+      is_expected.to have_content 'found'
+      is_expected.to have_no_content 'left out'
+    end
+  end
+
   context 'with composite primary keys', composite_primary_keys: true do
     let!(:fanship) { FactoryBot.create(:fanship) }
 
