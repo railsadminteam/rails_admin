@@ -2,23 +2,27 @@
 
 ## [Unreleased](https://github.com/railsadminteam/rails_admin/tree/HEAD)
 
-[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.rc...HEAD)
+[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.rc2...HEAD)
+
+## [4.0.0.rc2](https://github.com/railsadminteam/rails_admin/tree/v4.0.0.rc2) - 2026-12-19
+
+[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.rc...v4.0.0.rc2)
 
 ### Changed
 
-- Undoing what a refused or failed update has written to the record's associations on Mongoid needs a MongoDB deployment that supports transactions ([GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
-- The history is empty for a user limited to some records when the auditing adapter lacks `#listing_for_objects` ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- Undoing what a refused or failed update has written to the record's associations on Mongoid needs a MongoDB deployment that supports transactions ([aad2b90](https://github.com/railsadminteam/rails_admin/commit/aad2b90500f7be72978c47f2e37a6ade391fb8d1), [GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
+- The history is empty for a user limited to some records when the auditing adapter lacks `#listing_for_objects` ([8738ff9](https://github.com/railsadminteam/rails_admin/commit/8738ff9044744fb5fbdd9a07487708f1ebac302a), [GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
 
 ### Fixed
 
-- Fix a failed save keeping the changes made to the record's associations ([#3068](https://github.com/railsadminteam/rails_admin/issues/3068), [#1921](https://github.com/railsadminteam/rails_admin/issues/1921))
+- Fix a failed save keeping the changes made to the record's associations ([aad2b90](https://github.com/railsadminteam/rails_admin/commit/aad2b90500f7be72978c47f2e37a6ade391fb8d1), [#3068](https://github.com/railsadminteam/rails_admin/issues/3068), [#1921](https://github.com/railsadminteam/rails_admin/issues/1921))
 
 ### Security
 
-- Fix an update the authorization refuses keeping the changes made to the record's associations ([GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
-- Fix a Pundit policy that memoizes what it looks at approving an update it would refuse ([GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
-- Fix the history showing changes to records outside the user's authorization scope ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
-- Fix an empty policy scope on Mongoid showing every record ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- Fix an update the authorization refuses keeping the changes made to the record's associations ([aad2b90](https://github.com/railsadminteam/rails_admin/commit/aad2b90500f7be72978c47f2e37a6ade391fb8d1), [GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
+- Fix a Pundit policy that memoizes what it looks at approving an update it would refuse ([aad2b90](https://github.com/railsadminteam/rails_admin/commit/aad2b90500f7be72978c47f2e37a6ade391fb8d1), [GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
+- Fix the history showing changes to records outside the user's authorization scope ([8738ff9](https://github.com/railsadminteam/rails_admin/commit/8738ff9044744fb5fbdd9a07487708f1ebac302a), [GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- Fix an empty policy scope on Mongoid showing every record ([8738ff9](https://github.com/railsadminteam/rails_admin/commit/8738ff9044744fb5fbdd9a07487708f1ebac302a), [GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
 
 ## [4.0.0.rc](https://github.com/railsadminteam/rails_admin/tree/v4.0.0.rc) - 2026-11-30
 
