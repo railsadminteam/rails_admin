@@ -2,24 +2,28 @@
 
 ## [Unreleased](https://github.com/railsadminteam/rails_admin/tree/HEAD)
 
-[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v3.3.1...HEAD)
+[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v3.3.2...HEAD)
+
+## [3.3.2](https://github.com/railsadminteam/rails_admin/tree/v3.3.2) - 2026-12-19
+
+[Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v3.3.1...v3.3.2)
 
 ### Changed
 
-- The history is empty for a user limited to some records when the auditing adapter lacks `#listing_for_objects` ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- The history is empty for a user limited to some records when the auditing adapter lacks `#listing_for_objects` ([e779230](https://github.com/railsadminteam/rails_admin/commit/e779230880d9824b758aefd5e54a95c3b027c161), [GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
 
 ### Fixed
 
-- Fix deprecated configuration options raising `NoMethodError` in place of a deprecation warning on Rails 7.2 and later
-- Fix a `String#mb_chars` deprecation warning on Rails 8.1 when filtering a string field on a database other than PostgreSQL
-- Fix a failed save keeping the changes made to the record's associations on ActiveRecord ([#3068](https://github.com/railsadminteam/rails_admin/issues/3068), [#1921](https://github.com/railsadminteam/rails_admin/issues/1921))
+- Fix deprecated configuration options raising `NoMethodError` in place of a deprecation warning on Rails 7.2 and later ([8d2c5f8](https://github.com/railsadminteam/rails_admin/commit/8d2c5f8eba0897994d82c62e2670103dc85b581f))
+- Fix a `String#mb_chars` deprecation warning on Rails 8.1 when filtering a string field on a database other than PostgreSQL ([c14a99e](https://github.com/railsadminteam/rails_admin/commit/c14a99e4567e739307d00410691c501c7e9aaeed))
+- Fix a failed save keeping the changes made to the record's associations on ActiveRecord ([e95783b](https://github.com/railsadminteam/rails_admin/commit/e95783b833af5d15e8ac699018fbb58894838ac6), [#3068](https://github.com/railsadminteam/rails_admin/issues/3068), [#1921](https://github.com/railsadminteam/rails_admin/issues/1921))
 
 ### Security
 
-- Fix an update the authorization refuses keeping the changes made to the record's associations on ActiveRecord ([GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
-- Fix a Pundit policy that memoizes what it looks at approving an update it would refuse ([GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
-- Fix the history showing changes to records outside the user's authorization scope ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
-- Fix an empty policy scope on Mongoid showing every record ([GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- Fix an update the authorization refuses keeping the changes made to the record's associations on ActiveRecord ([e95783b](https://github.com/railsadminteam/rails_admin/commit/e95783b833af5d15e8ac699018fbb58894838ac6), [GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
+- Fix a Pundit policy that memoizes what it looks at approving an update it would refuse ([e95783b](https://github.com/railsadminteam/rails_admin/commit/e95783b833af5d15e8ac699018fbb58894838ac6), [GHSA-qwcw-956x-6245](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qwcw-956x-6245))
+- Fix the history showing changes to records outside the user's authorization scope ([e779230](https://github.com/railsadminteam/rails_admin/commit/e779230880d9824b758aefd5e54a95c3b027c161), [GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
+- Fix an empty policy scope on Mongoid showing every record ([e779230](https://github.com/railsadminteam/rails_admin/commit/e779230880d9824b758aefd5e54a95c3b027c161), [GHSA-qj9h-wg43-pvm5](https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qj9h-wg43-pvm5))
 
 ## [3.3.1](https://github.com/railsadminteam/rails_admin/tree/v3.3.1) - 2026-10-05
 
