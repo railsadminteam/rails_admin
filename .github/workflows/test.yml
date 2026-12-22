@@ -6,6 +6,12 @@ on:
     tags: ["**"]
   pull_request:
 
+# No job here writes to the repository. Coveralls only uses the token to
+# identify the repository, and it works with this read-only one on pull
+# requests from forks already.
+permissions:
+  contents: read
+
 jobs:
   rspec:
     name: RSpec
@@ -168,6 +174,8 @@ jobs:
       JRUBY_OPTS: --debug
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -229,6 +237,8 @@ jobs:
         node: ["20", "22"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -245,6 +255,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -261,6 +273,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -275,6 +289,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
