@@ -19,3 +19,12 @@ Separate jobs:
 - **RuboCop**
 
 Run the suite locally with `bundle exec rspec`; pick a pipeline with `CI_ASSET=propshaft bundle exec rspec` (defaults vary — check `spec/spec_helper.rb`).
+
+## Actions lockfile
+
+`.github/workflows/actions.lock` is GitHub's [workflow dependency lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles): it records the commit each action in the workflows resolves to. Dependabot only opens security updates here, so after adding a workflow or changing a `uses:` line, rerun the [actions-lock extension](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies) of the GitHub CLI at the repository root and commit the lockfile with the change:
+
+```bash
+gh extension install github/gh-actions-lock # once
+gh actions-lock
+```
