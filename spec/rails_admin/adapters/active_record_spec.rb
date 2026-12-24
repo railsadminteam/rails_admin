@@ -690,6 +690,11 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
         expect(build_statement(:uuid, uuid, nil)).to eq(['(field = ?)', uuid])
       end
 
+      it 'supports uuid type query in upper case' do
+        uuid = SecureRandom.uuid.upcase
+        expect(build_statement(:uuid, uuid, nil)).to eq(['(field = ?)', uuid])
+      end
+
       it "supports '_blank' operator" do
         [['_blank', ''], ['', '_blank']].each do |value, operator|
           expect(build_statement(:uuid, value, operator)).to eq(['(field IS NULL)'])
