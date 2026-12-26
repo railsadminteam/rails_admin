@@ -6,6 +6,12 @@ on:
     tags: ["**"]
   pull_request:
 
+# No job here writes to the repository. Coveralls only uses the token to
+# identify the repository, and it works with this read-only one on pull
+# requests from forks already.
+permissions:
+  contents: read
+
 jobs:
   rspec:
     name: RSpec
@@ -168,9 +174,11 @@ jobs:
       CI_ASSET: ${{ matrix.asset }}
       JRUBY_OPTS: --debug
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
@@ -183,7 +191,7 @@ jobs:
       # serve the committed bundle, so those jobs run with no Node at all.
       - name: Set up Node
         if: matrix.asset == 'external'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "22"
       - name: Install ImageMagick
@@ -202,7 +210,7 @@ jobs:
         run: bundle exec rspec
       - name: Coveralls Parallel
         if: ${{ github.repository_owner == 'railsadminteam' }}
-        uses: coverallsapp/github-action@v2
+        uses: coverallsapp/github-action@v2.3.8
         continue-on-error: true
         with:
           github-token: ${{ secrets.github_token }}
@@ -216,7 +224,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Coveralls Finished
-        uses: coverallsapp/github-action@v2
+        uses: coverallsapp/github-action@v2.3.8
         with:
           github-token: ${{ secrets.github_token }}
           parallel-finished: true
@@ -229,9 +237,11 @@ jobs:
       matrix:
         node: ["20", "22"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node }}
       - name: Install dependencies
@@ -245,9 +255,11 @@ jobs:
     name: Appraisal gemfiles
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@v1.349.0
         with:
           ruby-version: "3.2"
           bundler-cache: true
@@ -261,9 +273,11 @@ jobs:
     name: Prettier
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "22"
       - name: Install dependencies
@@ -275,9 +289,11 @@ jobs:
     name: RuboCop
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@v1.349.0
         with:
           ruby-version: "3.2"
           bundler-cache: true
