@@ -72,7 +72,7 @@ module RailsAdmin
       end
 
       def numeric?(value)
-        value.to_f.to_s == value || /\A-?\d+(\.\d+)?\z/.match?(value.to_s)
+        /\A[+-]?\d+(\.\d+)?\z/.match?(value.to_s)
       end
 
       def build_statement_for_date

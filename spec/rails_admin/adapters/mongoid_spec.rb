@@ -376,6 +376,12 @@ RSpec.describe 'RailsAdmin::Adapters::Mongoid', mongoid: true do
       expect(abstract_model.repository.send(:build_statement, :field, :float, ['', 'word3', 'word4'], 'between')).to be_nil
     end
 
+    it 'supports decimal and float values written with trailing zeros' do
+      expect(abstract_model.repository.send(:build_statement, :field, :decimal, '19.90', nil)).to eq(field: 19.9)
+      expect(abstract_model.repository.send(:build_statement, :field, :float, '2.50', 'default')).to eq(field: 2.5)
+      expect(abstract_model.repository.send(:build_statement, :field, :decimal, ['', '1.50', '10.00'], 'between')).to eq(field: {'$gte' => 1.5, '$lte' => 10.0})
+    end
+
     it 'supports string type query' do
       expect(abstract_model.repository.send(:build_statement, :field, :string, '', nil)).to be_nil
       expect(abstract_model.repository.send(:build_statement, :field, :string, 'foo', 'was')).to be_nil

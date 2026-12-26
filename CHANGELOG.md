@@ -4,6 +4,11 @@
 
 [Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.rc2...HEAD)
 
+### Fixed
+
+- Fix the filter on a PostgreSQL uuid column ignoring a UUID written in upper case ([#3786](https://github.com/railsadminteam/rails_admin/pull/3786))
+- Fix the filter on a decimal or float field ignoring a value written with trailing zeros, such as `19.90` ([#3785](https://github.com/railsadminteam/rails_admin/pull/3785))
+
 ## [4.0.0.rc2](https://github.com/railsadminteam/rails_admin/tree/v4.0.0.rc2) - 2026-12-19
 
 [Full Changelog](https://github.com/railsadminteam/rails_admin/compare/v4.0.0.rc...v4.0.0.rc2)

@@ -570,6 +570,18 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
         expect(build_statement(:decimal, ['', '1.50', '10.00'], 'between')).to eq(['(field BETWEEN ? AND ?)', 1.5, 10.0])
       end
 
+      it 'supports numeric values written with a sign or leading zeros' do
+        expect(build_statement(:integer, '+5', nil)).to eq(['(field = ?)', 5])
+        expect(build_statement(:integer, '007', nil)).to eq(['(field = ?)', 7])
+        expect(build_statement(:float, '-0.50', nil)).to eq(['(field = ?)', -0.5])
+      end
+
+      it 'ignores numeric values in notations other than plain decimal' do
+        %w[0x1A 1_000 1e5 .5 5. Infinity].each do |value|
+          expect(build_statement(:float, value, nil)).to be_nil
+        end
+      end
+
       it "supports '_blank' operator" do
         [['_blank', ''], ['', '_blank']].each do |value, operator|
           aggregate_failures do
