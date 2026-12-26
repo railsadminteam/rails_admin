@@ -564,6 +564,12 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
         expect(build_statement(:float, ['', 'word3', 'word4'], 'between')).to be_nil
       end
 
+      it 'supports decimal and float values written with trailing zeros' do
+        expect(build_statement(:decimal, '19.90', nil)).to eq(['(field = ?)', 19.9])
+        expect(build_statement(:float, '2.50', 'default')).to eq(['(field = ?)', 2.5])
+        expect(build_statement(:decimal, ['', '1.50', '10.00'], 'between')).to eq(['(field BETWEEN ? AND ?)', 1.5, 10.0])
+      end
+
       it "supports '_blank' operator" do
         [['_blank', ''], ['', '_blank']].each do |value, operator|
           aggregate_failures do

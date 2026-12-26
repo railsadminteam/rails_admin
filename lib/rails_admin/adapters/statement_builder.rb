@@ -54,7 +54,7 @@ module RailsAdmin
         case @value
         when Array
           val, range_begin, range_end = *@value.collect do |v|
-            next unless v.to_i.to_s == v || v.to_f.to_s == v
+            next unless numeric?(v)
 
             @type == :integer ? v.to_i : v.to_f
           end
@@ -65,10 +65,14 @@ module RailsAdmin
             column_for_value(val) if val
           end
         else
-          if @value.to_i.to_s == @value || @value.to_f.to_s == @value
+          if numeric?(@value)
             @type == :integer ? column_for_value(@value.to_i) : column_for_value(@value.to_f)
           end
         end
+      end
+
+      def numeric?(value)
+        value.to_f.to_s == value || /\A-?\d+(\.\d+)?\z/.match?(value.to_s)
       end
 
       def build_statement_for_date
