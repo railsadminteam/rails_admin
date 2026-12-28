@@ -28,6 +28,24 @@ RSpec.describe 'Export action', type: :request do
     is_expected.to have_content player.name
   end
 
+  it 'submits only the selected format when exporting again', js: true do
+    visit export_path(model_name: 'player')
+    page.execute_script <<~JS
+      const form = document.querySelector('form.main');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = new FormData(form, event.submitter);
+        const formats = ['json', 'xml', 'csv'].filter((name) => data.has(name));
+        form.dataset.formats = formats.join(',');
+      });
+    JS
+
+    %w[json xml csv].each do |format|
+      click_button "Export to #{format}"
+      expect(page).to have_css("form.main[data-formats='#{format}']")
+    end
+  end
+
   it 'works with Turbo Drive enabled', js: true do
     visit export_path(model_name: 'player')
     page.execute_script 'console.error = function(error) { throw error }'

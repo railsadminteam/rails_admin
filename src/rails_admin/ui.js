@@ -100,6 +100,10 @@ import I18n from "./i18n.js";
       });
     $('button[name][type="submit"]').on("click", function () {
       var form = $(this).closest("form");
+      // Native submissions include the clicked button. A hidden copy would
+      // survive a download and send the previous format on the next export.
+      if (form.is('[data-turbo="false"]')) return;
+
       form.append(
         $("<input />")
           .attr("type", "hidden")
