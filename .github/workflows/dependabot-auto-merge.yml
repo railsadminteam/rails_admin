@@ -7,6 +7,7 @@ on:
   workflow_run:
     workflows:
       - "CodeQL"
+      - "Plumber"
       - "Test"
     types: [completed]
   pull_request_review:

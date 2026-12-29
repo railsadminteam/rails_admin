@@ -1,0 +1,29 @@
+name: Plumber
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  plumber:
+    name: Workflow check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # reads workflow states and one run log to prove the token scope
+      contents: read
+      security-events: write # uploads the findings to Code Scanning
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the workflows
+        uses: getplumber/plumber@v0.7.40
+        with:
+          min-points: 85
+          # The token of a pull request from a fork can't write to Code Scanning
+          upload-sarif: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
