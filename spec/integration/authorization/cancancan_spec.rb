@@ -52,6 +52,17 @@ RSpec.describe 'RailsAdmin CanCanCan Authorization', type: :request do
     end
   end
 
+  # Only some of the associated records may be read
+  class ReadableTeamAbility
+    include CanCan::Ability
+    def initialize(_user)
+      can :access, :rails_admin
+      can :read, :dashboard
+      can :manage, Player
+      can :read, Team, name: 'mine'
+    end
+  end
+
   subject { page }
 
   before do
@@ -373,6 +384,31 @@ RSpec.describe 'RailsAdmin CanCanCan Authorization', type: :request do
         visit delete_path(model_name: 'player', id: @player.id)
         expect(page.status_code).to eq(200)
       end
+    end
+  end
+
+  describe 'with an associated record the user may not read' do
+    let!(:team) { FactoryBot.create :team, name: 'mine' }
+    let(:player) { FactoryBot.create :player, team: FactoryBot.create(:team, name: 'theirs') }
+
+    before do
+      RailsAdmin.config do |c|
+        c.authorize_with :cancancan do
+          ability_class { ReadableTeamAbility }
+        end
+      end
+      RailsAdmin.config Player do
+        field :name
+        field :team
+      end
+    end
+
+    it 'saving the edit form keeps the record' do
+      visit edit_path(model_name: 'player', id: player.id)
+      is_expected.to have_select('Team', options: ['', 'mine', 'theirs'], selected: 'theirs')
+      click_button 'Save'
+      is_expected.to have_content 'Player successfully updated'
+      expect(player.reload.team.name).to eq 'theirs'
     end
   end
 

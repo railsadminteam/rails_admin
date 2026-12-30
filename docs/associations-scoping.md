@@ -28,7 +28,7 @@ The scope will default to limit records to 30, unless cache_all is true (no limi
 
 **bindings[:object] can be null for new parent records!** Also note that the scope takes in to account the saved version of the record, not considering any unsaved changes you may have made in the edit form. If you change the team's league, you'll still see the players from the old league until you save.
 
-`associated_collection_scope` governs the records the form offers, not the ones already associated: those are read from the association itself, so a `default_scope` on the associated model hides them from the list, show and edit views too. Unscope the association when you want them to appear:
+`associated_collection_scope` governs the records the form offers, not the ones already associated. An associated record which the scope, or the authorization, leaves out stays selected in the form, so saving it does not remove the record from the association. The associated records are read from the association itself, so a `default_scope` on the associated model hides them from the list, show and edit views too. Unscope the association when you want them to appear:
 
 ```ruby
 class Team < ApplicationRecord
@@ -116,7 +116,7 @@ class Ability
 end
 ```
 
-The advantage here is that user will never be able to see 'wrong' contacts and he won't be able to set a wrong email.
+The advantage here is that user will never be offered 'wrong' contacts (one which is already associated stays selected) and he won't be able to set a wrong email.
 More on cancan's own page.
 
 ### Restricting fields through roles or some condition

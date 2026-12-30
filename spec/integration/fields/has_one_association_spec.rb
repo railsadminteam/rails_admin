@@ -72,6 +72,36 @@ RSpec.describe 'HasOneAssociation field', type: :request do
     end
   end
 
+  context 'when associated_collection_scope leaves out the associated record' do
+    let(:player) { FactoryBot.create :player }
+    let!(:drafts) { [FactoryBot.create(:draft, player: player), FactoryBot.create(:draft)] }
+    before do
+      id = drafts[0].id
+      RailsAdmin.config Player do
+        field :name
+        field :draft do
+          associated_collection_scope { proc { |scope| scope.where.not(id: id) } }
+        end
+      end
+      visit edit_path(model_name: 'player', id: player.id)
+    end
+
+    it 'keeps the record on save' do
+      is_expected.to have_select('Draft', selected: "Draft ##{drafts[0].id}")
+      fill_in 'Name', with: 'Jackie Robinson'
+      click_button 'Save'
+      is_expected.to have_content 'Player successfully updated'
+      expect(player.reload.name).to eq 'Jackie Robinson'
+      expect(player.draft).to eq drafts[0]
+    end
+
+    it 'allows clearing the selection' do
+      select('', from: 'Draft')
+      click_button 'Save'
+      expect(player.reload.draft).to be nil
+    end
+  end
+
   describe 'on show' do
     before do
       @player = FactoryBot.create :player
