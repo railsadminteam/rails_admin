@@ -708,6 +708,23 @@ RSpec.describe 'Edit action', type: :request do
     end
   end
 
+  context 'when the browser validation stops a submission', js: true do
+    before do
+      @player = FactoryBot.create :player
+      visit edit_path(model_name: 'player', id: @player.id)
+    end
+
+    it 'follows only the button clicked next' do
+      fill_in 'player[name]', with: ''
+      click_button 'Save and add another'
+      expect(page.current_path).to eq("/admin/player/#{@player.id}/edit")
+      fill_in 'player[name]', with: 'Jackie Robinson'
+      click_button 'Save'
+      is_expected.to have_text 'Player successfully updated'
+      expect(page.current_path).to eq('/admin/player')
+    end
+  end
+
   context 'with errors' do
     before do
       @player = FactoryBot.create :player

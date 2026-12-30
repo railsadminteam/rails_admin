@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Fix exporting again from the same page downloading the previous format, and a save after one the browser's validation stopped acting on the earlier button ([#3787](https://github.com/railsadminteam/rails_admin/pull/3787))
 - Fix the filter on a PostgreSQL uuid column ignoring a UUID written in upper case ([#3786](https://github.com/railsadminteam/rails_admin/pull/3786))
 - Fix the filter on a decimal or float field ignoring a value written with trailing zeros, such as `19.90` ([#3785](https://github.com/railsadminteam/rails_admin/pull/3785))
 
