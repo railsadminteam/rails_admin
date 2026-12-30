@@ -65,6 +65,27 @@ RSpec.describe 'HasManyAssociation field', type: :request do
     end
   end
 
+  context 'when associated_collection_scope leaves out an associated record' do
+    let(:team) { FactoryBot.create :team }
+    let!(:players) { FactoryBot.create_list(:player, 2, team: team) << FactoryBot.create(:player) }
+    before do
+      id = players[0].id
+      RailsAdmin.config Team do
+        field :players do
+          associated_collection_scope { proc { |scope| scope.where.not(id: id) } }
+        end
+      end
+    end
+
+    it 'keeps the record on save' do
+      visit edit_path(model_name: 'team', id: team.id)
+      is_expected.to have_select('Players', options: players.map(&:name), selected: players[0..1].map(&:name))
+      click_button 'Save'
+      is_expected.to have_content 'Team successfully updated'
+      expect(team.reload.players).to match_array players[0..1]
+    end
+  end
+
   context 'on update' do
     it 'is fillable and emptyable', active_record: true do
       @league = FactoryBot.create :league

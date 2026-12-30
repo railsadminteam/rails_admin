@@ -49,6 +49,71 @@ RSpec.describe 'BelongsToAssociation field', type: :request do
     end
   end
 
+  context 'when associated_collection_scope leaves out the associated record' do
+    let!(:teams) { FactoryBot.create_list :team, 2 }
+    let(:player) { FactoryBot.create :player, team: teams[0] }
+    before do
+      id = teams[0].id
+      RailsAdmin.config Player do
+        field :name
+        field :team do
+          associated_collection_scope { proc { |scope| scope.where.not(id: id) } }
+        end
+      end
+    end
+
+    it 'keeps the record on save' do
+      visit edit_path(model_name: 'player', id: player.id)
+      is_expected.to have_select('Team', selected: teams[0].name)
+      click_button 'Save'
+      is_expected.to have_content 'Player successfully updated'
+      expect(player.reload.team).to eq teams[0]
+    end
+
+    it 'keeps the record when the form is shown again after a failed save' do
+      visit edit_path(model_name: 'player', id: player.id)
+      fill_in 'Name', with: ''
+      click_button 'Save'
+      is_expected.to have_content 'Player failed to be updated'
+      is_expected.to have_select('Team', selected: teams[0].name)
+      fill_in 'Name', with: 'Jackie Robinson'
+      click_button 'Save'
+      is_expected.to have_content 'Player successfully updated'
+      expect(player.reload.team).to eq teams[0]
+    end
+
+    it 'does not add the record to the options of others' do
+      visit new_path(model_name: 'player', player: {team_id: teams[0].id})
+      is_expected.to have_select('Team', options: ['', teams[1].name])
+
+      other = FactoryBot.create :player, team: teams[1]
+      page.driver.submit :put, edit_path(model_name: 'player', id: other.id), player: {name: '', team_id: teams[0].id}
+      is_expected.to have_content 'Player failed to be updated'
+      is_expected.to have_select('Team', options: ['', teams[1].name])
+    end
+  end
+
+  context 'when the scope of the associated model leaves out the associated record' do
+    let!(:teams) { FactoryBot.create_list :team, 2 }
+    let(:player) { FactoryBot.create :player, team: teams[0] }
+    before do
+      id = teams[0].id
+      RailsAdmin.config Team do
+        scope { Team.where.not(id: id) }
+      end
+      RailsAdmin.config Player do
+        field :team
+      end
+    end
+
+    it 'keeps the record on save' do
+      visit edit_path(model_name: 'player', id: player.id)
+      click_button 'Save'
+      is_expected.to have_content 'Player successfully updated'
+      expect(player.reload.team).to eq teams[0]
+    end
+  end
+
   context 'with custom primary_key option' do
     let(:users) { FactoryBot.create_list :managing_user, 2 }
     let!(:teams) { [FactoryBot.create(:managed_team, manager: users[0].email), FactoryBot.create(:managed_team)] }

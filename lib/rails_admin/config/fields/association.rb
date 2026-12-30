@@ -134,10 +134,15 @@ module RailsAdmin
           bindings[:object].send(association.name)
         end
 
-        # Returns collection of all selectable records
+        # Returns collection of all selectable records. The ones already
+        # associated are always among them: the scope or the authorization may
+        # leave them out of what is offered, but saving a form without them
+        # would remove them from the association.
         def collection(scope = nil)
-          (scope || bindings[:controller].association_entries(associated_model_config, associated_collection_scope)).
-            map { |o| [associated_model_config.object_label(o), format_key(o.send(associated_primary_key)).to_s] }
+          return options_for(scope) if scope
+
+          options = options_for(bindings[:controller].association_entries(associated_model_config, associated_collection_scope))
+          options + options_for(associated_records_except(options.map(&:last)))
         end
 
         # has many?
@@ -154,6 +159,28 @@ module RailsAdmin
         end
 
       private
+
+        def options_for(records)
+          records.map { |o| [associated_model_config.object_label(o), option_key(o)] }
+        end
+
+        def option_key(record)
+          format_key(record.send(associated_primary_key)).to_s
+        end
+
+        # Only the stored association counts, not what the submitted form has
+        # assigned to the object: that still has to be among the offered ones.
+        def associated_records_except(keys)
+          object = bindings[:object]
+          return [] if object.new_record? || abstract_model.embedded?
+          return [] if (abstract_model.primary_keys.map(&:to_s) & object.changed).any?
+
+          records = [value].flatten.select { |o| o&.persisted? && keys.exclude?(option_key(o)) }
+          return [] if records.empty?
+
+          stored = abstract_model.get(abstract_model.format_id(object.id))
+          records & [stored&.send(association.name)].flatten
+        end
 
         # A key travels through the DOM and comes back as a URL or form
         # parameter, so it is the associated model's repository that decides how
