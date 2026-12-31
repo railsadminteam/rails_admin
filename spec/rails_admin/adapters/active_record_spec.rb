@@ -237,6 +237,13 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
       expect { abstract_model.sort_expression(RailsAdmin::Criteria::Path[:nonexistent, :name]) }.
         to raise_error ArgumentError, /Unknown association/
     end
+
+    it 'sorts by a table name including a schema' do
+      quoted_table_name = Player.connection.quote_table_name('league.players')
+      allow(Player).to receive(:quoted_table_name).and_return(quoted_table_name)
+      expect(abstract_model.all(sort: RailsAdmin::Criteria::Path[:name]).to_sql).
+        to end_with "ORDER BY #{quoted_table_name}.#{Player.connection.quote_column_name('name')} desc"
+    end
   end
 
   describe '#search_column' do

@@ -216,7 +216,10 @@ module RailsAdmin
         def sort_scope(scope, options)
           direction = options[:sort_reverse] ? :asc : :desc
           case options[:sort]
-          when RailsAdmin::Criteria::Path, String, Symbol
+          when RailsAdmin::Criteria::Path
+            # Safe to exempt from Rails' check, which refuses a schema on most adapters: we quoted it.
+            scope.reorder(Arel.sql("#{sort_expression(options[:sort])} #{direction}"))
+          when String, Symbol
             scope.reorder("#{sort_expression(options[:sort])} #{direction}")
           when Array
             scope.reorder(options[:sort].zip(Array.new(options[:sort].size) { direction }).to_h)

@@ -7,6 +7,7 @@
 ### Fixed
 
 - Fix searching, filtering and sorting by a `belongs_to` failing on a model whose table is named after an SQL keyword, such as `cast` ([#3040](https://github.com/railsadminteam/rails_admin/issues/3040))
+- Fix listing and sorting a model whose table name includes a schema, such as `my_schema.my_table`, on MySQL and Oracle ([#3620](https://github.com/railsadminteam/rails_admin/issues/3620))
 - Fix exporting again from the same page downloading the previous format, and a save after one the browser's validation stopped acting on the earlier button ([#3787](https://github.com/railsadminteam/rails_admin/pull/3787))
 - Fix the filter on a PostgreSQL uuid column ignoring a UUID written in upper case ([#3786](https://github.com/railsadminteam/rails_admin/pull/3786))
 - Fix the filter on a decimal or float field ignoring a value written with trailing zeros, such as `19.90` ([#3785](https://github.com/railsadminteam/rails_admin/pull/3785))
