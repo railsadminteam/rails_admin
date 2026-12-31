@@ -26,14 +26,14 @@ module RailsAdmin
             @statements << statement if statement.present?
             @values << value1 unless value1.nil?
             @values << value2 unless value2.nil?
-            table, qualified = column.split('.')
-            @tables.push(table) if qualified
+            @tables << @repository.search_table(column_infos[:column])
           end
         end
 
         def build
           scope = @scope.where(@statements.join(' OR '), *@values)
-          scope = scope.references(*@tables.uniq) if @tables.any?
+          tables = @tables.compact.uniq
+          scope = scope.references(*tables) if tables.any?
           scope
         end
       end

@@ -33,6 +33,10 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
     end
   end
 
+  def column(name)
+    abstract_model.search_column(RailsAdmin::Criteria::Path[name])
+  end
+
   def predicates_for(scope)
     scope.where_clause.instance_variable_get(:@predicates)
     #          .map do |predicate|
@@ -238,17 +242,37 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
   describe '#search_column' do
     let(:abstract_model) { RailsAdmin::AbstractModel.new('Team') }
 
-    # Search statements are assembled unquoted, unlike sort expressions.
-    it 'qualifies a local attribute with its own table' do
-      expect(abstract_model.search_column(RailsAdmin::Criteria::Path[:name])).to eq 'teams.name'
+    it 'quotes the table and column names of a local attribute' do
+      expect(abstract_model.search_column(RailsAdmin::Criteria::Path[:name])).
+        to match(/^["`]teams["`]\.["`]name["`]$/)
     end
 
-    it 'qualifies an associated attribute with the associated table' do
-      expect(abstract_model.search_column(RailsAdmin::Criteria::Path[:division, :name])).to eq 'divisions.name'
+    it 'quotes the table and column names of an associated attribute' do
+      expect(abstract_model.search_column(RailsAdmin::Criteria::Path[:division, :name])).
+        to match(/^["`]divisions["`]\.["`]name["`]$/)
     end
 
     it 'hands table-qualified strings through untouched' do
       expect(abstract_model.search_column('leagues.name')).to eq 'leagues.name'
+    end
+  end
+
+  describe '#search_table' do
+    let!(:repository) { RailsAdmin::AbstractModel.new('Team').repository }
+
+    it 'returns the unquoted name of the table a path leads to' do
+      expect(repository.search_table(RailsAdmin::Criteria::Path[:name])).to eq 'teams'
+      expect(repository.search_table(RailsAdmin::Criteria::Path[:division, :name])).to eq 'divisions'
+    end
+
+    it 'keeps the schema in the table name' do
+      allow(Team).to receive(:table_name).and_return('league.teams')
+      expect(repository.search_table(RailsAdmin::Criteria::Path[:name])).to eq 'league.teams'
+    end
+
+    it 'reads the table out of a table-qualified string' do
+      expect(repository.search_table('leagues.name')).to eq 'leagues'
+      expect(repository.search_table('name')).to be_nil
     end
   end
 
@@ -647,33 +671,33 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
       let(:scope) { FieldTest.all }
 
       it 'supports date type query' do
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['', '2012-02-01', '2012-03-01'], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.date_field BETWEEN ? AND ?)', Date.new(2012, 2, 1), Date.new(2012, 3, 1))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['', '2012-03-01', ''], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.date_field >= ?)', Date.new(2012, 3, 1))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['', '', '2012-02-01'], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.date_field <= ?)', Date.new(2012, 2, 1))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['2012-02-01'], o: 'default'}}))).to eq(predicates_for(scope.where('(field_tests.date_field = ?)', Date.new(2012, 2, 1))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'today'}}))).to eq(predicates_for(scope.where('(field_tests.date_field = ?)', Date.current)))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'yesterday'}}))).to eq(predicates_for(scope.where('(field_tests.date_field = ?)', Date.yesterday)))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'this_week'}}))).to eq(predicates_for(scope.where('(field_tests.date_field BETWEEN ? AND ?)', Date.current.beginning_of_week, Date.current.end_of_week)))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'last_week'}}))).to eq(predicates_for(scope.where('(field_tests.date_field BETWEEN ? AND ?)', 1.week.ago.to_date.beginning_of_week, 1.week.ago.to_date.end_of_week)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['', '2012-02-01', '2012-03-01'], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} BETWEEN ? AND ?)", Date.new(2012, 2, 1), Date.new(2012, 3, 1))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['', '2012-03-01', ''], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} >= ?)", Date.new(2012, 3, 1))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['', '', '2012-02-01'], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} <= ?)", Date.new(2012, 2, 1))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: ['2012-02-01'], o: 'default'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} = ?)", Date.new(2012, 2, 1))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'today'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} = ?)", Date.current)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'yesterday'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} = ?)", Date.yesterday)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'this_week'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} BETWEEN ? AND ?)", Date.current.beginning_of_week, Date.current.end_of_week)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'date_field' => {'1' => {v: [], o: 'last_week'}}))).to eq(predicates_for(scope.where("(#{column(:date_field)} BETWEEN ? AND ?)", 1.week.ago.to_date.beginning_of_week, 1.week.ago.to_date.end_of_week)))
       end
 
       it 'supports datetime type query' do
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['', '2012-02-01T12:00:00', '2012-03-01T12:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field BETWEEN ? AND ?)', Time.utc(2012, 2, 1, 12), Time.utc(2012, 3, 1, 12))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['', '2012-03-01T12:00:00', ''], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field >= ?)', Time.utc(2012, 3, 1, 12))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['', '', '2012-02-01T12:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field <= ?)', Time.utc(2012, 2, 1, 12))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['2012-02-01T12:00:00'], o: 'default'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field = ?)', Time.utc(2012, 2, 1, 12))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'today'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field BETWEEN ? AND ?)', Date.current.beginning_of_day, Date.current.end_of_day)))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'yesterday'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field BETWEEN ? AND ?)', Date.yesterday.beginning_of_day, Date.yesterday.end_of_day)))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'this_week'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field BETWEEN ? AND ?)', Date.current.beginning_of_week.beginning_of_day, Date.current.end_of_week.end_of_day)))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'last_week'}}))).to eq(predicates_for(scope.where('(field_tests.datetime_field BETWEEN ? AND ?)', 1.week.ago.beginning_of_week, 1.week.ago.end_of_week)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['', '2012-02-01T12:00:00', '2012-03-01T12:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} BETWEEN ? AND ?)", Time.utc(2012, 2, 1, 12), Time.utc(2012, 3, 1, 12))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['', '2012-03-01T12:00:00', ''], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} >= ?)", Time.utc(2012, 3, 1, 12))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['', '', '2012-02-01T12:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} <= ?)", Time.utc(2012, 2, 1, 12))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: ['2012-02-01T12:00:00'], o: 'default'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} = ?)", Time.utc(2012, 2, 1, 12))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'today'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} BETWEEN ? AND ?)", Date.current.beginning_of_day, Date.current.end_of_day)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'yesterday'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} BETWEEN ? AND ?)", Date.yesterday.beginning_of_day, Date.yesterday.end_of_day)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'this_week'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} BETWEEN ? AND ?)", Date.current.beginning_of_week.beginning_of_day, Date.current.end_of_week.end_of_day)))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'datetime_field' => {'1' => {v: [], o: 'last_week'}}))).to eq(predicates_for(scope.where("(#{column(:datetime_field)} BETWEEN ? AND ?)", 1.week.ago.beginning_of_week, 1.week.ago.end_of_week)))
       end
 
       it 'supports time type query' do
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['', '2000-01-01T12:00:00', '2000-01-01T14:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.time_field BETWEEN ? AND ?)', Time.utc(2000, 1, 1, 12), Time.utc(2000, 1, 1, 14))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['', '2000-01-01T14:00:00', ''], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.time_field >= ?)', Time.utc(2000, 1, 1, 14))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['', '', '2000-01-01T12:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where('(field_tests.time_field <= ?)', Time.utc(2000, 1, 1, 12))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['2000-01-01T12:00:00'], o: 'default'}}))).to eq(predicates_for(scope.where('(field_tests.time_field = ?)', Time.utc(2000, 1, 1, 12))))
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['2021-02-03T12:00:00'], o: 'default'}}))).to eq(predicates_for(scope.where('(field_tests.time_field = ?)', Time.utc(2000, 1, 1, 12))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['', '2000-01-01T12:00:00', '2000-01-01T14:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:time_field)} BETWEEN ? AND ?)", Time.utc(2000, 1, 1, 12), Time.utc(2000, 1, 1, 14))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['', '2000-01-01T14:00:00', ''], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:time_field)} >= ?)", Time.utc(2000, 1, 1, 14))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['', '', '2000-01-01T12:00:00'], o: 'between'}}))).to eq(predicates_for(scope.where("(#{column(:time_field)} <= ?)", Time.utc(2000, 1, 1, 12))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['2000-01-01T12:00:00'], o: 'default'}}))).to eq(predicates_for(scope.where("(#{column(:time_field)} = ?)", Time.utc(2000, 1, 1, 12))))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'time_field' => {'1' => {v: ['2021-02-03T12:00:00'], o: 'default'}}))).to eq(predicates_for(scope.where("(#{column(:time_field)} = ?)", Time.utc(2000, 1, 1, 12))))
       end
     end
 
@@ -694,11 +718,11 @@ RSpec.describe 'RailsAdmin::Adapters::ActiveRecord', active_record: true do
       let(:scope) { FieldTest.all }
 
       it 'supports integer enum type query' do
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'integer_enum_field' => {'1' => {v: 2, o: 'default'}}))).to eq(predicates_for(scope.where('(field_tests.integer_enum_field IN (?))', [2])))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'integer_enum_field' => {'1' => {v: 2, o: 'default'}}))).to eq(predicates_for(scope.where("(#{column(:integer_enum_field)} IN (?))", [2])))
       end
 
       it 'supports string enum type query' do
-        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'string_enum_field' => {'1' => {v: 'm', o: 'default'}}))).to eq(predicates_for(scope.where('(field_tests.string_enum_field IN (?))', ['m'])))
+        expect(predicates_for(abstract_model.repository.send(:filter_scope, scope, 'string_enum_field' => {'1' => {v: 'm', o: 'default'}}))).to eq(predicates_for(scope.where("(#{column(:string_enum_field)} IN (?))", ['m'])))
       end
     end
 

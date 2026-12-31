@@ -358,7 +358,7 @@ RSpec.describe RailsAdmin::Config::Fields::Base do
     describe 'for belongs_to fields' do
       it 'finds label method on the opposite side for belongs_to associations by default' do
         expect(RailsAdmin.config(Team).fields.detect { |f| f.name == :division }.searchable_columns.collect { |c| c[:column] }).
-          to eq([RailsAdmin::Criteria::Path[:division, :name], 'teams.division_id'])
+          to eq([RailsAdmin::Criteria::Path[:division, :name], RailsAdmin::Criteria::Path[:division_id]])
       end
 
       it 'searches on opposite table for belongs_to' do
@@ -369,6 +369,25 @@ RSpec.describe RailsAdmin::Config::Fields::Base do
         end
         expect(RailsAdmin.config(Team).fields.detect { |f| f.name == :division }.searchable_columns.collect { |c| c[:column] }).
           to eq([RailsAdmin::Criteria::Path[:division, :custom_id]])
+      end
+
+      it 'reads the associated model as a path through the association' do
+        RailsAdmin.config(Team) do
+          field :division do
+            searchable Division => :name
+          end
+        end
+        expect(RailsAdmin.config(Team).fields.detect { |f| f.name == :division }.searchable_columns).
+          to eq([{column: RailsAdmin::Criteria::Path[:division, :name], type: :string}])
+      end
+
+      it 'accepts a model name on a polymorphic association' do
+        RailsAdmin.config(Comment) do
+          field :commentable do
+            searchable Player => :name
+          end
+        end
+        expect(RailsAdmin.config(Comment).fields.detect { |f| f.name == :commentable }.searchable_columns).to eq([{column: 'players.name', type: :string}])
       end
 
       it 'searches on asked table with model name' do

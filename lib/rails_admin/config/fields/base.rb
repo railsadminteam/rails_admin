@@ -71,9 +71,6 @@ module RailsAdmin
           when true
             RailsAdmin::Criteria::Path[name]
           when Hash # <table> => <column>, passed through
-            # The key is interpolated as given, so it has to be a table name.
-            # searchable resolves a model class here, sortable never has; the
-            # asymmetry dates from 845f85ec, which introduced both.
             "#{sortable.keys.first}.#{sortable.values.first}"
           when String, Symbol
             if sortable.to_s.include?('.') # "table.column", passed through
@@ -135,10 +132,10 @@ module RailsAdmin
         # What to search for this field: [{column: <target>, type: <field type>}, ..]
         #
         # A target is a Criteria::Path wherever the configuration can be read as
-        # one, so that the adapter decides how to reach the attribute. The
-        # table-qualified forms cannot be read that way -- their prefix names a
-        # table, not an association -- so they stay strings and are handed to the
-        # store as they are. Overriding this option with strings keeps working.
+        # one, so that the adapter decides how to reach the attribute. A table, or
+        # a model other than the field's own and the associated one, cannot be read
+        # that way, so those stay strings and are handed to the store as they are.
+        # Overriding this option with strings keeps working.
         register_instance_option :searchable_columns do
           @searchable_columns ||=
             case searchable
@@ -154,11 +151,17 @@ module RailsAdmin
               [searchable].flatten.collect do |f|
                 if f.is_a?(String) && f.include?('.')                            #  table_name.column, passed through
                   {column: f, type: :string}
-                elsif f.is_a?(Hash)                                              #  <Model|table_name> => <attribute|column>, passed through
-                  am = AbstractModel.new(f.keys.first) if f.keys.first.is_a?(Class)
-                  table_name = am&.table_name || f.keys.first
-                  property = am&.properties&.detect { |p| p.name == f.values.first.to_sym }
-                  {column: "#{table_name}.#{f.values.first}", type: (property&.type || :string)}
+                elsif f.is_a?(Hash)                                              #  <Model|table_name> => <attribute|column>
+                  target, attribute = f.first
+                  am = AbstractModel.new(target) if target.is_a?(Class)
+                  property = am&.properties&.detect { |p| p.name == attribute.to_sym }
+                  path =
+                    if target == abstract_model.model
+                      RailsAdmin::Criteria::Path[attribute]
+                    elsif association? && target == association.klass
+                      RailsAdmin::Criteria::Path[name, attribute]
+                    end
+                  {column: path || "#{am&.table_name || target}.#{attribute}", type: (property&.type || :string)}
                 else                                                             #  <attribute>
                   am = (association? ? associated_model_config.abstract_model : abstract_model)
                   property = am.properties.detect { |p| p.name == f.to_sym }

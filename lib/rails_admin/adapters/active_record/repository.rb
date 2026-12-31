@@ -112,17 +112,19 @@ module RailsAdmin
         end
 
         def sort_expression(order)
-          return order.to_s unless order.is_a?(RailsAdmin::Criteria::Path)
-
-          "#{quoted_path_table_name(order)}.#{quote_column_name(order.attribute)}"
+          qualified_column(order)
         end
 
-        # Unlike sorting, search statements are assembled unquoted, and the table
-        # half is read back out to build the relation's references.
         def search_column(target)
-          return target.to_s unless target.is_a?(RailsAdmin::Criteria::Path)
+          qualified_column(target)
+        end
 
-          "#{path_table_name(target)}.#{target.attribute}"
+        # The table a search target lives on, for the relation to reference.
+        def search_table(target)
+          return path_table_name(target) if target.is_a?(RailsAdmin::Criteria::Path)
+
+          table, column = target.to_s.split('.')
+          table if column
         end
 
         # Whether the column's own type rules the value out, which is what
@@ -157,6 +159,12 @@ module RailsAdmin
           raise ArgumentError.new("Unknown association in path: #{path}") unless association
 
           RailsAdmin::AbstractModel.new(association.klass)
+        end
+
+        def qualified_column(target)
+          return target.to_s unless target.is_a?(RailsAdmin::Criteria::Path)
+
+          "#{quoted_path_table_name(target)}.#{quote_column_name(target.attribute)}"
         end
 
         def path_table_name(path)
