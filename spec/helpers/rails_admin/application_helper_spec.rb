@@ -97,7 +97,35 @@ RSpec.describe RailsAdmin::ApplicationHelper, type: :helper do
       end
     end
 
+    describe '#logout_path' do
+      it 'returns the configured path without looking up a Devise scope' do
+        RailsAdmin.config { |config| config.logout_path = '/sign_me_out' }
+
+        expect(helper.logout_path).to eq('/sign_me_out')
+      end
+
+      it 'evaluates a configured proc in the view context' do
+        RailsAdmin.config { |config| config.logout_path = proc { "/sessions/#{_current_user.id}" } }
+        allow(helper).to receive(:_current_user).and_return(double(id: 42))
+
+        expect(helper.logout_path).to eq('/sessions/42')
+      end
+    end
+
     describe '#logout_method' do
+      it 'uses :delete instead of the Devise method for a configured path' do
+        RailsAdmin.config { |config| config.logout_path = '/sign_me_out' }
+        allow(Devise).to receive(:sign_out_via).and_return(:get)
+
+        expect(helper.logout_method).to eq(:delete)
+      end
+
+      it 'returns the configured method' do
+        RailsAdmin.config { |config| config.logout_method = :post }
+
+        expect(helper.logout_method).to eq(:post)
+      end
+
       it 'defaults to :delete when Devise is not defined' do
         allow(Object).to receive(:defined?).with(Devise).and_return(false)
 

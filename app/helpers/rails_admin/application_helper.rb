@@ -48,7 +48,11 @@ module RailsAdmin
     end
 
     def logout_path
-      if defined?(Devise)
+      custom_path = RailsAdmin::Config.logout_path
+
+      if custom_path
+        custom_path.is_a?(Proc) ? instance_eval(&custom_path) : custom_path
+      elsif defined?(Devise)
         scope = Devise::Mapping.find_scope!(_current_user)
         begin
           main_app.send("destroy_#{scope}_session_path")
@@ -61,7 +65,8 @@ module RailsAdmin
     end
 
     def logout_method
-      return [Devise.sign_out_via].flatten.first if defined?(Devise)
+      return RailsAdmin::Config.logout_method if RailsAdmin::Config.logout_method
+      return [Devise.sign_out_via].flatten.first if defined?(Devise) && !RailsAdmin::Config.logout_path
 
       :delete
     end
