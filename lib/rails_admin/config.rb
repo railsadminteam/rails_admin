@@ -67,6 +67,14 @@ module RailsAdmin
       # By default, it raises exception upon invalid CSRF tokens
       attr_accessor :forgery_protection_settings
 
+      # Path of the "Log out" link, as a string or a proc evaluated in the view.
+      # Takes precedence over the Devise and `logout_path` route detection.
+      attr_accessor :logout_path
+
+      # HTTP method of the "Log out" link. Defaults to Devise's sign_out_via when
+      # Devise is loaded and logout_path is not set, otherwise :delete.
+      attr_accessor :logout_method
+
       # Stores model configuration objects in a hash identified by model's class
       # name.
       #
@@ -302,6 +310,8 @@ module RailsAdmin
         @authorize = nil
         @audit = nil
         @current_user = nil
+        @logout_path = nil
+        @logout_method = nil
         @default_hidden_fields = {}
         @default_hidden_fields[:base] = [:_type]
         @default_hidden_fields[:edit] = %i[id _id created_at created_on deleted_at updated_at updated_on deleted_on]
