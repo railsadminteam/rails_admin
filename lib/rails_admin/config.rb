@@ -310,8 +310,7 @@ module RailsAdmin
         @authorize = nil
         @audit = nil
         @current_user = nil
-        @logout_path = nil
-        @logout_method = nil
+        @logout_path = @logout_method = nil
         @default_hidden_fields = {}
         @default_hidden_fields[:base] = [:_type]
         @default_hidden_fields[:edit] = %i[id _id created_at created_on deleted_at updated_at updated_on deleted_on]
